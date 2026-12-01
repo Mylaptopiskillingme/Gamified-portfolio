@@ -28,6 +28,7 @@ import { Player } from '../entities/player';
 import { StaticProp, YSortable } from '../entities/prop';
 import { Camera } from '../systems/camera';
 import { Rect, WorldBounds } from '../systems/collision';
+import { prefersReducedMotion } from '../systems/motion';
 import { Scene, SceneContext, SceneEnterPayload, SpawnPoint } from './scene';
 
 type TileKind =
@@ -184,6 +185,15 @@ export class VillageScene implements Scene {
     };
   }
 
+  public handleCanvasClick(logicalX: number, logicalY: number): void {
+    if (!this.activeInteractable) return;
+    const cam = this.camera.getRenderOffset();
+    if (this.activeInteractable.isPromptHit(logicalX + cam.x, logicalY + cam.y)) {
+      this.ctx.audio.playInteract();
+      this.activeInteractable.onInteract();
+    }
+  }
+
   public update(dt: number): void {
     this.elapsed += dt;
 
@@ -239,20 +249,22 @@ export class VillageScene implements Scene {
       this.bounds,
     );
 
-    // Update ambient chickens, llama, slime, butterflies, pond duck & environmental motion
-    const camOffset = this.camera.getRenderOffset();
-    this.ambient.update(
-      dt,
-      center.x,
-      this.player.getSortY(),
-      { x: camOffset.x, y: camOffset.y, w: GAME.WIDTH, h: GAME.HEIGHT },
-      this.solids,
-      this.bounds,
-      {
-        onChickenScatter: () => this.ctx.audio.playChickenCluck(),
-        onSlimeHop: () => this.ctx.audio.playSlimeBoing(),
-      },
-    );
+    // Update ambient creatures only when reduced motion is not requested
+    if (!prefersReducedMotion()) {
+      const camOffset = this.camera.getRenderOffset();
+      this.ambient.update(
+        dt,
+        center.x,
+        this.player.getSortY(),
+        { x: camOffset.x, y: camOffset.y, w: GAME.WIDTH, h: GAME.HEIGHT },
+        this.solids,
+        this.bounds,
+        {
+          onChickenScatter: () => this.ctx.audio.playChickenCluck(),
+          onSlimeHop: () => this.ctx.audio.playSlimeBoing(),
+        },
+      );
+    }
 
     // Collect nearby village coins
     for (const coin of this.coins) {
@@ -287,9 +299,12 @@ export class VillageScene implements Scene {
   }
 
   public render(ctx: CanvasRenderingContext2D): void {
+    const reduced = prefersReducedMotion();
     const cam = this.camera.getRenderOffset();
-    const waterFrame = Math.floor(this.elapsed * VILLAGE.WATER_SHIMMER_FPS) % 2;
-    const coinFrame = Math.floor(this.elapsed * 5) % 2;
+    const waterFrame = reduced
+      ? 0
+      : Math.floor(this.elapsed * VILLAGE.WATER_SHIMMER_FPS) % 2;
+    const coinFrame = reduced ? 0 : Math.floor(this.elapsed * 5) % 2;
 
     ctx.fillStyle = PALETTE.INK;
     ctx.fillRect(0, 0, GAME.WIDTH, GAME.HEIGHT);
@@ -325,7 +340,7 @@ export class VillageScene implements Scene {
         this.ctx.assets.draw(ctx, key, tx, ty);
 
         // Subtle pixel-perfect swaying grass tuft tips on tufted grass tiles
-        if (raw === 'grass.1' || raw === 'grass.2') {
+        if (!reduced && (raw === 'grass.1' || raw === 'grass.2')) {
           const phase = (row + col + swayShift) % 2;
           ctx.fillStyle = PALETTE.LUSH_GREEN;
           ctx.fillRect(tx + 5 + phase, ty + 6, 1, 2);

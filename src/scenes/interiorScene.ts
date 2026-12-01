@@ -27,6 +27,7 @@ import { Player } from '../entities/player';
 import { Camera } from '../systems/camera';
 import { Rect, rectsOverlap, WorldBounds } from '../systems/collision';
 import { MOUNT_CATALOG, MountId, PET_CATALOG, PetId } from '../systems/companions';
+import { prefersReducedMotion } from '../systems/motion';
 import { Scene, SceneContext, SceneEnterPayload, SpawnPoint } from './scene';
 
 interface RoomPropPlacement {
@@ -220,6 +221,15 @@ export class InteriorScene implements Scene {
     };
   }
 
+  public handleCanvasClick(logicalX: number, logicalY: number): void {
+    if (!this.activeInteractable) return;
+    const cam = this.camera.getRenderOffset();
+    if (this.activeInteractable.isPromptHit(logicalX + cam.x, logicalY + cam.y)) {
+      this.ctx.audio.playInteract();
+      this.activeInteractable.onInteract();
+    }
+  }
+
   public update(dt: number): void {
     if (this.exitTriggered) return;
     this.elapsed += dt;
@@ -380,8 +390,10 @@ export class InteriorScene implements Scene {
     ];
 
     if (this.id === 'about') {
-      // Cozy idle cat curled up on the coral rug (idle tail-flick & blink only)
-      const catFrame = Math.floor(this.elapsed * 1.4) % 2;
+      // Cozy idle cat curled up on the coral rug (static when reduced motion is preferred)
+      const catFrame = prefersReducedMotion()
+        ? 0
+        : Math.floor(this.elapsed * 1.4) % 2;
       drawList.push({
         sortY: 98,
         draw: () => {
@@ -447,7 +459,9 @@ export class InteriorScene implements Scene {
     x: number,
     y: number,
   ): void {
-    const pulse = Math.floor(this.elapsed * 4) % 2 === 0;
+    const pulse = prefersReducedMotion()
+      ? true
+      : Math.floor(this.elapsed * 4) % 2 === 0;
     this.ctx.assets.drawOutline(
       ctx,
       spriteKey,
@@ -461,14 +475,17 @@ export class InteriorScene implements Scene {
     ctx: CanvasRenderingContext2D,
     prop: RoomPropPlacement,
   ): void {
-    const animFrame = Math.floor(this.elapsed * 3.2) % 2;
+    const reduced = prefersReducedMotion();
+    const animFrame = reduced ? 0 : Math.floor(this.elapsed * 3.2) % 2;
     const isNear = this.activeInteractable?.id === prop.id;
 
     if (isNear) {
       this.drawHighlight(ctx, prop.spriteKey, prop.x, prop.y);
     }
     const spriteKey =
-      prop.spriteKey === 'prop.monitor' && Math.floor(this.elapsed * 2) % 2 === 1
+      !reduced &&
+      prop.spriteKey === 'prop.monitor' &&
+      Math.floor(this.elapsed * 2) % 2 === 1
         ? 'prop.monitor.1'
         : prop.spriteKey;
     this.ctx.assets.draw(ctx, spriteKey, prop.x, prop.y);

@@ -7,6 +7,7 @@
 
 import { drawPixelText, measurePixelText } from '../assets/pixelFont';
 import { INTERACT, PALETTE } from '../constants';
+import { prefersReducedMotion } from '../systems/motion';
 
 export interface InteractableConfig {
   readonly id: string;
@@ -56,6 +57,14 @@ export class Interactable {
     return this.distanceSqTo(px, py) <= this.radius * this.radius;
   }
 
+  /** Generous tap/click hit test around the floating Press E bubble in world coords. */
+  public isPromptHit(worldX: number, worldY: number): boolean {
+    if (this.visibility < 0.2) return false;
+    const cx = this.promptX;
+    const cy = this.promptY - INTERACT.PROMPT_OFFSET_Y;
+    return Math.abs(worldX - cx) <= 28 && Math.abs(worldY - cy) <= 18;
+  }
+
   public update(dt: number, isActiveTarget: boolean): void {
     const rate = 1 / INTERACT.PROMPT_FADE_DURATION;
     if (isActiveTarget) {
@@ -72,12 +81,14 @@ export class Interactable {
   public renderPrompt(ctx: CanvasRenderingContext2D): void {
     if (this.visibility < 0.2) return;
 
-    // Ease-out cubic for snappy pop-in without alpha blending
-    const eased = 1 - Math.pow(1 - this.visibility, 3);
-    const riseOffset = Math.round((1 - eased) * 4);
-    const bobOffset = Math.round(
-      Math.sin(this.bobTimer) * INTERACT.PROMPT_BOB_AMPLITUDE * eased,
-    );
+    const reduced = prefersReducedMotion();
+    const eased = reduced ? 1 : 1 - Math.pow(1 - this.visibility, 3);
+    const riseOffset = reduced ? 0 : Math.round((1 - eased) * 4);
+    const bobOffset = reduced
+      ? 0
+      : Math.round(
+          Math.sin(this.bobTimer) * INTERACT.PROMPT_BOB_AMPLITUDE * eased,
+        );
 
     const cx = Math.round(this.promptX);
     const cy = Math.round(

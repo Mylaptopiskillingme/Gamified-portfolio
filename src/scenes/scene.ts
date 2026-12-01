@@ -48,4 +48,6 @@ export interface Scene {
   render(ctx: CanvasRenderingContext2D): void;
   /** Screen-space focal point (usually player center) for the iris-wipe transition. */
   getTransitionFocus(): { x: number; y: number };
+  /** Optional tap/click handler in 320x180 logical canvas coordinates. */
+  handleCanvasClick?(logicalX: number, logicalY: number): void;
 }

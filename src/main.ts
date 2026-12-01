@@ -39,8 +39,10 @@ async function bootstrap(): Promise<void> {
   const panelBackdrop = requireElement<HTMLElement>('panel-backdrop');
   const panelDialog = requireElement<HTMLElement>('panel-dialog');
   const touchControlsRoot = requireElement<HTMLElement>('touch-controls');
+  const rotateHintEl = document.getElementById('rotate-hint');
 
   let isClassicMode = false;
+  document.body.classList.add('is-playing');
 
   const game = new Game(canvas, {
     onSceneChange: (sceneId) => {
@@ -55,6 +57,7 @@ async function bootstrap(): Promise<void> {
 
   const touchControls = new TouchControls(
     touchControlsRoot,
+    rotateHintEl,
     game.getInput(),
     game.getCompanions(),
     game.getAudio(),
@@ -95,6 +98,7 @@ async function bootstrap(): Promise<void> {
 
   const setClassicMode = (enabled: boolean): void => {
     isClassicMode = enabled;
+    document.body.classList.toggle('is-playing', !enabled);
     if (enabled) {
       panel.close();
       renderClassicPortfolio(classicRoot, () => setClassicMode(false));

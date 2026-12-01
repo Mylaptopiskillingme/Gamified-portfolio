@@ -6,6 +6,7 @@
  */
 
 import { GAME, PALETTE, TRANSITION } from '../constants';
+import { prefersReducedMotion } from './motion';
 
 type Phase = 'idle' | 'closing' | 'hold' | 'opening';
 
@@ -38,8 +39,12 @@ export class IrisTransition {
     if (this.phase === 'idle') return;
 
     this.timer += dt;
+    const reduced = prefersReducedMotion();
+    const closeDur = reduced ? 0.04 : TRANSITION.CLOSE_DURATION;
+    const holdDur = reduced ? 0.02 : TRANSITION.HOLD_DURATION;
+    const openDur = reduced ? 0.04 : TRANSITION.OPEN_DURATION;
 
-    if (this.phase === 'closing' && this.timer >= TRANSITION.CLOSE_DURATION) {
+    if (this.phase === 'closing' && this.timer >= closeDur) {
       this.timer = 0;
       this.phase = 'hold';
       if (this.onMidpoint) {
@@ -48,10 +53,10 @@ export class IrisTransition {
         if (nextFocus?.focusY !== undefined) this.focusY = nextFocus.focusY;
         this.onMidpoint = null;
       }
-    } else if (this.phase === 'hold' && this.timer >= TRANSITION.HOLD_DURATION) {
+    } else if (this.phase === 'hold' && this.timer >= holdDur) {
       this.timer = 0;
       this.phase = 'opening';
-    } else if (this.phase === 'opening' && this.timer >= TRANSITION.OPEN_DURATION) {
+    } else if (this.phase === 'opening' && this.timer >= openDur) {
       this.timer = 0;
       this.phase = 'idle';
     }

@@ -47,14 +47,14 @@ export class Game {
 
   private readonly handleCanvasClick = (event: MouseEvent): void => {
     if (this.paused || this.transition.isActive()) return;
-    if (this.activeScene !== this.titleScene) return;
+    if (!this.activeScene.handleCanvasClick) return;
 
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
 
     const logicalX = ((event.clientX - rect.left) / rect.width) * GAME.WIDTH;
     const logicalY = ((event.clientY - rect.top) / rect.height) * GAME.HEIGHT;
-    this.titleScene.handleCanvasClick(logicalX, logicalY);
+    this.activeScene.handleCanvasClick(logicalX, logicalY);
   };
 
   constructor(canvas: HTMLCanvasElement, callbacks: GameCallbacks) {

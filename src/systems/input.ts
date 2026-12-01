@@ -29,6 +29,8 @@ const PREVENT_DEFAULT_CODES = new Set<string>([
 export class InputSystem {
   private readonly held = new Set<string>();
   private readonly justPressed = new Set<string>();
+  private virtualMoveX = 0;
+  private virtualMoveY = 0;
   private paused = false;
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
@@ -80,6 +82,28 @@ export class InputSystem {
   public clear(): void {
     this.held.clear();
     this.justPressed.clear();
+    this.virtualMoveX = 0;
+    this.virtualMoveY = 0;
+  }
+
+  /** Set analog movement vector from the on-screen virtual joystick (-1..1). */
+  public setVirtualMove(x: number, y: number): void {
+    if (this.paused) {
+      this.virtualMoveX = 0;
+      this.virtualMoveY = 0;
+      return;
+    }
+    const mag = Math.hypot(x, y);
+    if (mag > 1) {
+      this.virtualMoveX = x / mag;
+      this.virtualMoveY = y / mag;
+    } else if (mag < 0.14) {
+      this.virtualMoveX = 0;
+      this.virtualMoveY = 0;
+    } else {
+      this.virtualMoveX = x;
+      this.virtualMoveY = y;
+    }
   }
 
   /** Must be called once at the end of each fixed simulation tick. */
@@ -121,12 +145,15 @@ export class InputSystem {
     const rawX = right - left;
     const rawY = down - up;
 
-    if (rawX !== 0 && rawY !== 0) {
-      const invSqrt2 = Math.SQRT1_2;
-      return { x: rawX * invSqrt2, y: rawY * invSqrt2 };
+    if (rawX !== 0 || rawY !== 0) {
+      if (rawX !== 0 && rawY !== 0) {
+        const invSqrt2 = Math.SQRT1_2;
+        return { x: rawX * invSqrt2, y: rawY * invSqrt2 };
+      }
+      return { x: rawX, y: rawY };
     }
 
-    return { x: rawX, y: rawY };
+    return { x: this.virtualMoveX, y: this.virtualMoveY };
   }
 
   public consumeInteract(): boolean {

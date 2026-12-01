@@ -12,7 +12,6 @@
  */
 
 import { AssetLoader } from '../assets/assetLoader';
-import { PALETTE, VILLAGE } from '../constants';
 import { moveWithCollision, Rect, WorldBounds } from '../systems/collision';
 import { YSortable } from './prop';
 
@@ -79,32 +78,12 @@ interface PondDuck {
   bobPhase: number;
 }
 
-interface CloudShadow {
-  x: number;
-  readonly y: number;
-  readonly rx: number;
-  readonly ry: number;
-  readonly speed: number;
-}
-
-interface DriftParticle {
-  readonly spriteKey: 'ambient.petal' | 'ambient.leaf';
-  x: number;
-  y: number;
-  readonly vx: number;
-  readonly vy: number;
-  phase: number;
-}
-
 export interface CameraViewRect {
   readonly x: number;
   readonly y: number;
   readonly w: number;
   readonly h: number;
 }
-
-const WORLD_W = VILLAGE.COLS * 16;
-const WORLD_H = VILLAGE.ROWS * 16;
 
 // Door keep-clear zones so wandering critters never block house entrances
 const DOOR_KEEP_CLEAR: readonly Rect[] = [
@@ -136,17 +115,13 @@ export class AmbientCreatures {
   private readonly butterflies: Butterfly[] = [];
   private readonly duck: PondDuck;
   private readonly mushrooms: readonly { x: number; y: number }[];
-  private readonly clouds: CloudShadow[] = [];
-  private readonly particles: DriftParticle[] = [];
   private rngState = 1337;
 
   constructor() {
-    // 4 Wandering Chickens spread across village lawns
+    // 2 Wandering Chickens spaced calmly across opposite village lawns
     const chickenSeeds: readonly [number, number][] = [
-      [188, 162],
       [318, 158],
       [206, 240],
-      [332, 232],
     ];
     chickenSeeds.forEach(([hx, hy], idx) => {
       this.chickens.push({
@@ -158,7 +133,7 @@ export class AmbientCreatures {
         vy: 0,
         facing: idx % 2 === 0 ? 'right' : 'left',
         state: 'idle',
-        timer: 1.0 + idx * 0.65,
+        timer: 1.4 + idx * 0.85,
         walkPhase: idx * 0.8,
       });
     });
@@ -191,12 +166,10 @@ export class AmbientCreatures {
       hopZ: 0,
     };
 
-    // 4 Butterflies drifting near flowers
+    // 2 Butterflies drifting gently near flower beds
     const butterflySeeds: readonly [ButterflyColor, number, number, number, number, number][] = [
-      ['coral', 214, 148, 18, 10, 0.9],
-      ['yellow', 304, 146, 16, 12, 1.05],
-      ['mint', 124, 156, 20, 10, 0.85],
-      ['coral', 330, 246, 16, 10, 0.95],
+      ['coral', 214, 148, 16, 10, 0.85],
+      ['yellow', 330, 246, 14, 10, 0.9],
     ];
     butterflySeeds.forEach(([color, hx, hy, rx, ry, speed], idx) => {
       this.butterflies.push({
@@ -223,31 +196,11 @@ export class AmbientCreatures {
       bobPhase: 0,
     };
 
-    // 3 Static decorative spotted mushrooms near trees & rocks
+    // 2 Static decorative spotted mushrooms at opposing ends of the village
     this.mushrooms = [
       { x: 184, y: 122 },
-      { x: 354, y: 126 },
-      { x: 204, y: 278 },
+      { x: 342, y: 272 },
     ];
-
-    // 3 Slow pixel-dithered cloud shadows drifting across the village
-    this.clouds.push(
-      { x: 60, y: 135, rx: 34, ry: 14, speed: 6.5 },
-      { x: 260, y: 215, rx: 42, ry: 16, speed: 5.2 },
-      { x: 430, y: 165, rx: 30, ry: 12, speed: 7.4 },
-    );
-
-    // 8 Capped drifting petals & leaves
-    for (let i = 0; i < 8; i++) {
-      this.particles.push({
-        spriteKey: i % 2 === 0 ? 'ambient.petal' : 'ambient.leaf',
-        x: (i * 73) % WORLD_W,
-        y: (i * 53) % WORLD_H,
-        vx: 7 + (i % 3) * 2.5,
-        vy: 3.5 + (i % 2) * 1.8,
-        phase: i * 1.1,
-      });
-    }
   }
 
   public update(
@@ -429,32 +382,14 @@ export class AmbientCreatures {
       this.duck.bobPhase += dt * 2.4;
       this.duck.y = this.duck.baseY + Math.round(Math.sin(this.duck.bobPhase));
     }
-
-    // 6. Drifting cloud shadows (wrap cleanly across world)
-    for (const cl of this.clouds) {
-      cl.x += cl.speed * dt;
-      if (cl.x - cl.rx > WORLD_W + 20) {
-        cl.x = -cl.rx - 20;
-      }
-    }
-
-    // 7. Drifting petals & leaves
-    for (const p of this.particles) {
-      p.phase += dt * 2.2;
-      p.x += p.vx * dt;
-      p.y += (p.vy + Math.sin(p.phase) * 3.2) * dt;
-      if (p.x > WORLD_W + 8) p.x = -8;
-      if (p.y > WORLD_H + 8) p.y = -8;
-    }
   }
 
-  /** Render pond duck & drifting pixel-dithered cloud shadows on the ground layer. */
+  /** Render pond duck on the water surface. */
   public renderGroundEffects(
     ctx: CanvasRenderingContext2D,
     assets: AssetLoader,
     view: CameraViewRect,
   ): void {
-    // Pond duck
     if (isOnScreen(this.duck.x, this.duck.y, view, 32)) {
       const dir = this.duck.vx >= 0 ? 'right' : 'left';
       assets.draw(
@@ -463,26 +398,6 @@ export class AmbientCreatures {
         Math.round(this.duck.x),
         Math.round(this.duck.y),
       );
-    }
-
-    // Crisp pixel-dithered cloud shadows (strictly PALETTE.PINE_SHADOW, zero blur)
-    ctx.fillStyle = PALETTE.PINE_SHADOW;
-    for (const cl of this.clouds) {
-      if (!isOnScreen(cl.x, cl.y, view, cl.rx + 16)) continue;
-      const minX = Math.max(Math.floor(view.x), Math.floor(cl.x - cl.rx));
-      const maxX = Math.min(Math.ceil(view.x + view.w), Math.ceil(cl.x + cl.rx));
-      const minY = Math.max(Math.floor(view.y), Math.floor(cl.y - cl.ry));
-      const maxY = Math.min(Math.ceil(view.y + view.h), Math.ceil(cl.y + cl.ry));
-      for (let y = minY; y <= maxY; y += 2) {
-        for (let x = minX; x <= maxX; x += 2) {
-          if (((x + y) & 3) !== 0) continue;
-          const nx = (x - cl.x) / cl.rx;
-          const ny = (y - cl.y) / cl.ry;
-          if (nx * nx + ny * ny <= 1) {
-            ctx.fillRect(x, y, 1, 1);
-          }
-        }
-      }
     }
   }
 
@@ -553,7 +468,7 @@ export class AmbientCreatures {
     }
   }
 
-  /** Render butterflies and drifting petals/leaves floating above the village. */
+  /** Render butterflies floating lightly above the village. */
   public renderAirEffects(
     ctx: CanvasRenderingContext2D,
     assets: AssetLoader,
@@ -570,11 +485,6 @@ export class AmbientCreatures {
         Math.round(b.x - 6),
         Math.round(b.y - 6),
       );
-    }
-
-    for (const p of this.particles) {
-      if (!isOnScreen(p.x, p.y, view, 12)) continue;
-      assets.draw(ctx, p.spriteKey, Math.round(p.x), Math.round(p.y));
     }
   }
 

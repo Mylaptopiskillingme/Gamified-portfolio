@@ -9,6 +9,7 @@ import { Direction, HairVariant, PALETTE, PLAYER } from '../constants';
 import { moveWithCollision, Rect, WorldBounds } from '../systems/collision';
 import { MountDef } from '../systems/companions';
 import { MovementVector } from '../systems/input';
+import { prefersReducedMotion } from '../systems/motion';
 
 interface DustPuff {
   readonly x: number;
@@ -143,15 +144,17 @@ export class Player {
       this.walkTimer += dt * PLAYER.WALK_ANIM_FPS * (isMounted ? 1.25 : 1);
       this.walkFrame = (Math.floor(this.walkTimer) % 4) as 0 | 1 | 2 | 3;
 
-      this.dustSpawnTimer += dt;
-      if (this.dustSpawnTimer >= PLAYER.DUST_INTERVAL) {
-        this.dustSpawnTimer -= PLAYER.DUST_INTERVAL;
-        const groundY = this.getSortY();
-        this.dustPuffs.push({
-          x: Math.round(this.x + PLAYER.SPRITE_WIDTH / 2 - 4),
-          y: Math.round(groundY - 5),
-          age: 0,
-        });
+      if (!prefersReducedMotion()) {
+        this.dustSpawnTimer += dt;
+        if (this.dustSpawnTimer >= PLAYER.DUST_INTERVAL) {
+          this.dustSpawnTimer -= PLAYER.DUST_INTERVAL;
+          const groundY = this.getSortY();
+          this.dustPuffs.push({
+            x: Math.round(this.x + PLAYER.SPRITE_WIDTH / 2 - 4),
+            y: Math.round(groundY - 5),
+            age: 0,
+          });
+        }
       }
     } else {
       this.walkTimer = 0;

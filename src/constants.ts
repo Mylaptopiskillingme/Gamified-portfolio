@@ -71,15 +71,31 @@ export const MASTER_PALETTE_HEX: ReadonlySet<string> = new Set(
   Object.values(PALETTE).map((hex) => hex.toUpperCase()),
 );
 
-export type HairVariant = 'none' | 'red' | 'blue' | 'yellow' | 'green';
+export type HairVariant =
+  | 'sunhat'
+  | 'beanie'
+  | 'cap'
+  | 'lab'
+  | 'spiky'
+  | 'blonde';
 
 export const HAIR_VARIANTS: readonly HairVariant[] = [
-  'none',
-  'red',
-  'blue',
-  'yellow',
-  'green',
+  'sunhat',
+  'beanie',
+  'cap',
+  'lab',
+  'spiky',
+  'blonde',
 ];
+
+export const CHARACTER_LABELS: Record<HairVariant, string> = {
+  sunhat: 'SUNHAT',
+  beanie: 'BEANIE',
+  cap: 'SAILOR',
+  lab: 'PROF',
+  spiky: 'SCOUT',
+  blonde: 'RIVAL',
+};
 
 export const PLAYER = {
   /** Sprite bounding dimensions (matches 16x24 chibi reference). */

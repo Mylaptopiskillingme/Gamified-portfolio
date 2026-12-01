@@ -371,6 +371,8 @@ export class PanelManager {
 
     const img = document.createElement('img');
     img.className = 'carousel-img';
+    img.loading = 'lazy';
+    img.decoding = 'async';
     if (images[0]) {
       img.src = images[0].src;
       img.alt = images[0].alt;

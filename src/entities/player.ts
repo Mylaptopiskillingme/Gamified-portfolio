@@ -175,7 +175,7 @@ export class Player {
   public render(
     ctx: CanvasRenderingContext2D,
     assets: AssetLoader,
-    hairVariant: HairVariant = 'none',
+    hairVariant: HairVariant = 'beanie',
     activeMount: MountDef | null = null,
   ): void {
     // 1. Walk dust puffs right at the ground baseline
@@ -229,22 +229,12 @@ export class Player {
 
         assets.drawCropped(
           ctx,
-          `player.base.${this.facing}.idle.0`,
+          `char.${hairVariant}.${this.facing}.idle.0`,
           riderX,
           riderY,
           PLAYER.SPRITE_WIDTH,
-          18,
+          19,
         );
-        if (hairVariant !== 'none') {
-          assets.drawCropped(
-            ctx,
-            `player.hair.${hairVariant}.${this.facing}.idle.0`,
-            riderX,
-            riderY,
-            PLAYER.SPRITE_WIDTH,
-            18,
-          );
-        }
 
         if (this.facing === 'down') {
           // Front head/snout/ears/beak sits in front of the rider's lap & torso
@@ -283,22 +273,12 @@ export class Player {
 
       assets.drawCropped(
         ctx,
-        `player.base.${riderFace}.idle.0`,
+        `char.${hairVariant}.${riderFace}.idle.0`,
         riderX,
         riderY,
         PLAYER.SPRITE_WIDTH,
-        18,
+        19,
       );
-      if (hairVariant !== 'none') {
-        assets.drawCropped(
-          ctx,
-          `player.hair.${hairVariant}.${riderFace}.idle.0`,
-          riderX,
-          riderY,
-          PLAYER.SPRITE_WIDTH,
-          18,
-        );
-      }
 
       // Seated side-leg straddling the mount's flank
       const legX = riderX + 6;
@@ -312,21 +292,13 @@ export class Player {
       return;
     }
 
-    // Standard walking chibi
+    // Standard walking character
     assets.draw(ctx, 'player.shadow', this.x, this.y + 17);
 
     const state = this.isMoving ? 'walk' : 'idle';
     const frame = this.isMoving ? this.walkFrame : this.idleFrame;
 
-    assets.draw(ctx, `player.base.${this.facing}.${state}.${frame}`, this.x, this.y);
-    if (hairVariant !== 'none') {
-      assets.draw(
-        ctx,
-        `player.hair.${hairVariant}.${this.facing}.${state}.${frame}`,
-        this.x,
-        this.y,
-      );
-    }
+    assets.draw(ctx, `char.${hairVariant}.${this.facing}.${state}.${frame}`, this.x, this.y);
   }
 }
 

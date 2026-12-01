@@ -11,18 +11,19 @@ import { MOUNT_CATALOG, PET_CATALOG } from '../systems/companions';
 import { AssetLoader, SpriteSheetSlice } from './assetLoader';
 
 import ambientCreaturesUrl from './sprites/ambient_creatures.png';
+import charBeanieUrl from './sprites/char_beanie.png';
+import charBlondeUrl from './sprites/char_blonde.png';
+import charCapUrl from './sprites/char_cap.png';
+import charLabUrl from './sprites/char_lab.png';
+import charSpikyUrl from './sprites/char_spiky.png';
+import charSunhatUrl from './sprites/char_sunhat.png';
 import companionsFxUrl from './sprites/companions_fx.png';
 import interiorPropsUrl from './sprites/interior_props.png';
 import interiorTilesUrl from './sprites/interior_tiles.png';
 import uiIconsUrl from './sprites/ui_icons.png';
 import mountsUrl from './sprites/mounts.png';
 import petsUrl from './sprites/pets.png';
-import playerBaseUrl from './sprites/player_base.png';
 import playerFxUrl from './sprites/player_fx.png';
-import hairBlueUrl from './sprites/player_hair_blue.png';
-import hairGreenUrl from './sprites/player_hair_green.png';
-import hairRedUrl from './sprites/player_hair_red.png';
-import hairYellowUrl from './sprites/player_hair_yellow.png';
 import villageHousesUrl from './sprites/village_houses.png';
 import villagePropsUrl from './sprites/village_props.png';
 import villageTilesUrl from './sprites/village_tiles.png';
@@ -41,11 +42,13 @@ function playerCellSuffix(col: number, row: number): string | null {
   return null;
 }
 
-const HAIR_SHEET_URLS: Readonly<Record<Exclude<HairVariant, 'none'>, string>> = {
-  red: hairRedUrl,
-  blue: hairBlueUrl,
-  yellow: hairYellowUrl,
-  green: hairGreenUrl,
+const CHARACTER_SHEET_URLS: Readonly<Record<HairVariant, string>> = {
+  sunhat: charSunhatUrl,
+  beanie: charBeanieUrl,
+  cap: charCapUrl,
+  lab: charLabUrl,
+  spiky: charSpikyUrl,
+  blonde: charBlondeUrl,
 };
 
 const VILLAGE_TILE_KEYS: readonly (readonly string[])[] = [
@@ -105,26 +108,15 @@ const MOUNT_COL_KEYS = [
   'right.1',
 ] as const;
 
-export async function loadGameSpriteSheets(assets: AssetLoader): Promise<void> {
+export async function loadGameSpriteSheets(
+  assets: AssetLoader,
+  onProgress?: (progress: number) => void,
+): Promise<void> {
   const loads: Promise<void>[] = [];
 
-  // 1. Player base chibi (96x96: 6 cols x 4 rows of 16x24)
-  loads.push(
-    assets.loadGridSheet(playerBaseUrl, {
-      cols: 6,
-      rows: 4,
-      frameWidth: PLAYER.SPRITE_WIDTH,
-      frameHeight: PLAYER.SPRITE_HEIGHT,
-      keyForCell: (col, row) => {
-        const suffix = playerCellSuffix(col, row);
-        return suffix ? `player.base.${suffix}` : null;
-      },
-    }),
-  );
-
-  // 2. Hair variant overlay sheets (96x96 each)
-  for (const [variant, url] of Object.entries(HAIR_SHEET_URLS) as [
-    Exclude<HairVariant, 'none'>,
+  // 1. Six playable character sprite sheets (96x96 each: 6 cols x 4 rows of 16x24)
+  for (const [charId, url] of Object.entries(CHARACTER_SHEET_URLS) as [
+    HairVariant,
     string,
   ][]) {
     loads.push(
@@ -135,7 +127,7 @@ export async function loadGameSpriteSheets(assets: AssetLoader): Promise<void> {
         frameHeight: PLAYER.SPRITE_HEIGHT,
         keyForCell: (col, row) => {
           const suffix = playerCellSuffix(col, row);
-          return suffix ? `player.hair.${variant}.${suffix}` : null;
+          return suffix ? `char.${charId}.${suffix}` : null;
         },
       }),
     );
@@ -231,9 +223,20 @@ export async function loadGameSpriteSheets(assets: AssetLoader): Promise<void> {
     ]),
   );
 
-  loads.push(loadInteriorSheets(assets));
+  loads.push(...createInteriorSheetLoads(assets));
 
-  await Promise.all(loads);
+  let completed = 0;
+  const total = loads.length;
+  onProgress?.(0);
+
+  await Promise.all(
+    loads.map((promise) =>
+      promise.then(() => {
+        completed += 1;
+        onProgress?.(completed / total);
+      }),
+    ),
+  );
 }
 
 const INTERIOR_ROOM_KEYS = ['about', 'work', 'ai', 'petshop', 'farm'] as const;
@@ -271,8 +274,8 @@ const INTERIOR_PROP_SLICES: readonly SpriteSheetSlice[] = [
   { key: 'interior.rug.work', sx: 0, sy: 80, sw: 96, sh: 32 },
 ];
 
-async function loadInteriorSheets(assets: AssetLoader): Promise<void> {
-  await Promise.all([
+function createInteriorSheetLoads(assets: AssetLoader): Promise<void>[] {
+  return [
     assets.loadGridSheet(interiorTilesUrl, {
       cols: INTERIOR_ROOM_KEYS.length,
       rows: INTERIOR_TILE_ROWS.length,
@@ -318,5 +321,5 @@ async function loadInteriorSheets(assets: AssetLoader): Promise<void> {
       { key: 'ambient.petal', sx: 48, sy: 48, sw: 6, sh: 6 },
       { key: 'ambient.leaf', sx: 56, sy: 48, sw: 6, sh: 6 },
     ]),
-  ]);
+  ];
 }

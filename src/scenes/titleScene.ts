@@ -6,6 +6,7 @@
 
 import { drawPixelText } from '../assets/pixelFont';
 import {
+  CHARACTER_LABELS,
   GAME,
   HAIR_VARIANTS,
   HairVariant,
@@ -157,8 +158,8 @@ export class TitleScene implements Scene {
     ctx.fillStyle = PALETTE.HAIR_YELLOW;
     ctx.fillRect(GAME.WIDTH / 2 - 2, cardY + 42, 4, 1);
 
-    // 3. Sage & Sand Platform for the 5-variant Character Picker
-    const platW = 186;
+    // 3. Sage & Sand Platform for the 6-Character Picker
+    const platW = 216;
     const platX = Math.round((GAME.WIDTH - platW) / 2);
     const platY = PICKER_Y + 21;
     ctx.fillStyle = PALETTE.PINE_SHADOW;
@@ -181,7 +182,7 @@ export class TitleScene implements Scene {
       const spriteY = PICKER_Y;
 
       if (isSelected) {
-        // Highlight pedestal marker behind selected chibi
+        // Highlight pedestal marker behind selected character
         ctx.fillStyle = PALETTE.DEEP_LAVENDER;
         ctx.fillRect(spriteX - 2, spriteY - 2, PLAYER.SPRITE_WIDTH + 4, PLAYER.SPRITE_HEIGHT + 5);
         ctx.fillStyle = PALETTE.INK;
@@ -193,25 +194,16 @@ export class TitleScene implements Scene {
       // Shadow
       this.ctx.assets.draw(ctx, 'player.shadow', spriteX, spriteY + 17);
 
-      // Selected variant plays lively 4-frame walk; others play 2-frame idle breathing
+      // Selected character plays lively 4-frame walk; others play 2-frame idle breathing
       const state = isSelected ? 'walk' : 'idle';
       const frame = isSelected ? walkFrame : idleFrame;
-      this.ctx.assets.draw(ctx, `player.base.down.${state}.${frame}`, spriteX, spriteY);
-
-      if (variant !== 'none') {
-        this.ctx.assets.draw(
-          ctx,
-          `player.hair.${variant}.down.${state}.${frame}`,
-          spriteX,
-          spriteY,
-        );
-      }
+      this.ctx.assets.draw(ctx, `char.${variant}.down.${state}.${frame}`, spriteX, spriteY);
     }
 
-    // Selected style readout with crisp pixel arrows
+    // Selected hero readout with crisp pixel arrows
     drawPixelText(
       ctx,
-      `< STYLE: ${selected.toUpperCase()} >`,
+      `< HERO: ${CHARACTER_LABELS[selected]} >`,
       GAME.WIDTH / 2,
       cardY + 95,
       {

@@ -2793,7 +2793,7 @@ const ROOM_COLORS = {
   work: { shade: PALETTE.MID_STONE, light: PALETTE.INDIGO_LIGHT, base: PALETTE.INDIGO, dark: PALETTE.INDIGO_SHADOW },
   ai: { shade: PALETTE.MID_STONE, light: PALETTE.MINT_LIGHT, base: PALETTE.MINT, dark: PALETTE.MINT_SHADOW },
   petshop: { shade: PALETTE.WARM_WOOD, light: PALETTE.WARM_CREAM, base: PALETTE.HAIR_YELLOW, dark: PALETTE.HAIR_YELLOW_DARK },
-  farm: { shade: PALETTE.DEEP_TIMBER, light: PALETTE.CORAL_LIGHT, base: PALETTE.HAIR_RED, dark: PALETTE.HAIR_RED_DARK },
+  farm: { shade: PALETTE.WARM_WOOD, light: PALETTE.CORAL_LIGHT, base: PALETTE.CORAL, dark: PALETTE.CORAL_SHADOW },
 };
 
 function drawPlanks(s, ox, oy, base, seam, hi, joints) {
@@ -2837,8 +2837,7 @@ function drawFloorTile(s, ox, oy, id) {
     dot(s, ox + 3, oy + 3, PALETTE.WHITE);
     dot(s, ox + 11, oy + 11, PALETTE.WHITE);
   } else {
-    drawPlanks(s, ox, oy, PALETTE.BARK, PALETTE.DEEP_TIMBER, PALETTE.WARM_WOOD, [[4, 4], [11, 12], [13, 5]]);
-    for (const [x, y] of [[5, 3], [12, 11], [14, 4], [2, 12]]) dot(s, ox + x, oy + y, PALETTE.SAND);
+    drawPlanks(s, ox, oy, PALETTE.SAND, PALETTE.WARM_WOOD, PALETTE.WARM_CREAM, [[5, 4], [12, 12]]);
   }
 }
 
@@ -2874,12 +2873,12 @@ function drawWallTile(s, ox, oy, id, withBase) {
     }
     rect(s, ox, oy + 7, 16, 1, PALETTE.HAIR_YELLOW_DARK);
   } else {
-    rect(s, ox, oy, 16, 16, PALETTE.HAIR_RED);
-    rect(s, ox + 7, oy, 1, 16, PALETTE.HAIR_RED_DARK);
-    rect(s, ox + 15, oy, 1, 16, PALETTE.HAIR_RED_DARK);
+    rect(s, ox, oy, 16, 16, PALETTE.CORAL);
+    rect(s, ox + 7, oy, 1, 16, PALETTE.CORAL_SHADOW);
+    rect(s, ox + 15, oy, 1, 16, PALETTE.CORAL_SHADOW);
     rect(s, ox, oy, 16, 1, PALETTE.CORAL_LIGHT);
-    dot(s, ox + 3, oy + 6, PALETTE.HAIR_RED_DARK);
-    dot(s, ox + 11, oy + 10, PALETTE.HAIR_RED_DARK);
+    dot(s, ox + 3, oy + 6, PALETTE.CORAL_SHADOW);
+    dot(s, ox + 11, oy + 10, PALETTE.CORAL_SHADOW);
   }
   if (withBase) {
     rect(s, ox, oy + 12, 16, 1, c.light);
@@ -3907,6 +3906,352 @@ function buildAmbientCreaturesSheet() {
   return s;
 }
 
+/* ======================================================================
+ * Playable Characters (6 distinct 16x24 heroes, 96x96 each: 6 cols x 4 rows)
+ * Matches user's 6-character pixel reference using strictly the 32-colour Art Bible palette.
+ * ====================================================================== */
+
+const CHARACTER_CONFIGS = {
+  sunhat: {
+    skin: PALETTE.WARM_CREAM,
+    skinShade: PALETTE.CORAL_LIGHT,
+    eye: PALETTE.MINT_SHADOW,
+    shirt: PALETTE.WHITE,
+    shirtShade: PALETTE.LAVENDER,
+    pants: PALETTE.WHITE,
+    shoe: PALETTE.DARK_STONE,
+    hand: PALETTE.WARM_CREAM,
+  },
+  beanie: {
+    skin: PALETTE.WARM_CREAM,
+    skinShade: PALETTE.CORAL_LIGHT,
+    eye: PALETTE.INK,
+    shirt: PALETTE.WARM_CREAM,
+    shirtShade: PALETTE.SAND,
+    pants: PALETTE.MINT,
+    shoe: PALETTE.BARK,
+    hand: PALETTE.WARM_CREAM,
+  },
+  cap: {
+    skin: PALETTE.WARM_WOOD,
+    skinShade: PALETTE.BARK,
+    eye: PALETTE.INK,
+    shirt: PALETTE.WHITE,
+    shirtShade: PALETTE.POND_WATER,
+    pants: PALETTE.DARK_STONE,
+    shoe: PALETTE.INDIGO_SHADOW,
+    hand: PALETTE.WARM_WOOD,
+  },
+  lab: {
+    skin: PALETTE.WARM_WOOD,
+    skinShade: PALETTE.BARK,
+    eye: PALETTE.INK,
+    shirt: PALETTE.WHITE,
+    shirtShade: PALETTE.LIGHT_STONE,
+    pants: PALETTE.MID_STONE,
+    shoe: PALETTE.DEEP_SAGE,
+    hand: PALETTE.WARM_WOOD,
+  },
+  spiky: {
+    skin: PALETTE.WARM_WOOD,
+    skinShade: PALETTE.BARK,
+    eye: PALETTE.INK,
+    shirt: PALETTE.DARK_STONE,
+    shirtShade: PALETTE.INK,
+    pants: PALETTE.CORAL,
+    shoe: PALETTE.BARK,
+    hand: PALETTE.WARM_WOOD,
+  },
+  blonde: {
+    skin: PALETTE.WARM_CREAM,
+    skinShade: PALETTE.CORAL_LIGHT,
+    eye: PALETTE.MINT_SHADOW,
+    shirt: PALETTE.DARK_STONE,
+    shirtShade: PALETTE.INK,
+    pants: PALETTE.INK,
+    shoe: PALETTE.HAIR_RED_DARK,
+    hand: PALETTE.WARM_CREAM,
+  },
+};
+
+function drawCharacterCell(s, col, row, dir, charId) {
+  const ox = col * 16;
+  const oy = row * 24;
+  const { headDy, bodyDy, legPose } = getFrameOffsets(col);
+  const cfg = CHARACTER_CONFIGS[charId];
+
+  const headY = 5 + headDy;
+  const bodyY = 14 + bodyDy;
+
+  // --- 1. Grounded Feet / Legs (4-direction walk cycle) ---
+  if (dir === 'down' || dir === 'up') {
+    const leftLift = legPose === 'stepA' ? -1 : 0;
+    const rightLift = legPose === 'stepB' ? -1 : 0;
+
+    // Left leg
+    s.fillRect(ox + 4, oy + 19 + leftLift, 3, 4, PALETTE.INK);
+    s.fillRect(ox + 5, oy + 19 + leftLift, 2, 2, cfg.pants);
+    s.fillRect(ox + 5, oy + 21 + leftLift, 2, 1, cfg.shoe);
+
+    // Right leg
+    s.fillRect(ox + 9, oy + 19 + rightLift, 3, 4, PALETTE.INK);
+    s.fillRect(ox + 9, oy + 19 + rightLift, 2, 2, cfg.pants);
+    s.fillRect(ox + 9, oy + 21 + rightLift, 2, 1, cfg.shoe);
+  } else {
+    const stride = legPose === 'stepA' ? 2 : legPose === 'stepB' ? -1 : 0;
+    if (stride === 0) {
+      s.fillRect(ox + 5, oy + 19, 6, 4, PALETTE.INK);
+      s.fillRect(ox + 6, oy + 19, 4, 2, cfg.pants);
+      s.fillRect(ox + 6, oy + 21, 4, 1, cfg.shoe);
+    } else {
+      const lx = stride > 0 ? 4 : 5;
+      const rx = stride > 0 ? 9 : 8;
+      s.fillRect(ox + lx, oy + 19, 3, 4, PALETTE.INK);
+      s.fillRect(ox + lx + 1, oy + 19, 1, 2, cfg.pants);
+      s.fillRect(ox + lx + 1, oy + 21, 1, 1, cfg.shoe);
+      s.fillRect(ox + rx, oy + 19, 3, 4, PALETTE.INK);
+      s.fillRect(ox + rx + 1, oy + 19, 1, 2, cfg.pants);
+      s.fillRect(ox + rx + 1, oy + 21, 1, 1, cfg.shoe);
+    }
+  }
+
+  // --- 2. Torso & Character-Specific Outfit ---
+  s.fillRect(ox + 3, oy + bodyY, 10, 6, PALETTE.INK);
+  s.fillRect(ox + 4, oy + bodyY + 1, 8, 4, cfg.shirt);
+  s.fillRect(ox + 10, oy + bodyY + 1, 2, 4, cfg.shirtShade);
+
+  // Arms / Hands on sides for down/up, swinging arm on left/right
+  if (dir === 'down' || dir === 'up') {
+    s.fillRect(ox + 2, oy + bodyY + 2, 2, 3, PALETTE.INK);
+    s.set(ox + 3, oy + bodyY + 3, cfg.hand);
+    s.fillRect(ox + 12, oy + bodyY + 2, 2, 3, PALETTE.INK);
+    s.set(ox + 12, oy + bodyY + 3, cfg.hand);
+  } else {
+    const armShift = legPose === 'stepA' ? 1 : legPose === 'stepB' ? -1 : 0;
+    s.fillRect(ox + 7 + armShift, oy + bodyY + 2, 2, 3, PALETTE.INK);
+    s.set(ox + 7 + armShift, oy + bodyY + 3, cfg.hand);
+  }
+
+  // Outfit details per character
+  if (charId === 'sunhat') {
+    // White flared sundress hem + lavender pleated trim
+    s.fillRect(ox + 3, oy + bodyY + 4, 10, 2, PALETTE.INK);
+    s.fillRect(ox + 4, oy + bodyY + 4, 8, 1, PALETTE.WHITE);
+    s.fillRect(ox + 4, oy + bodyY + 1, 8, 1, PALETTE.LAVENDER);
+    if (dir === 'down') {
+      // Cute ribbon / pouch accent
+      s.fillRect(ox + 9, oy + bodyY + 2, 2, 2, PALETTE.HAIR_RED);
+    }
+  } else if (charId === 'beanie') {
+    // Diagonal dark bag strap across cream shirt + mint shorts waist
+    s.set(ox + 5, oy + bodyY + 1, PALETTE.DEEP_TIMBER);
+    s.set(ox + 6, oy + bodyY + 2, PALETTE.DEEP_TIMBER);
+    s.set(ox + 7, oy + bodyY + 3, PALETTE.DEEP_TIMBER);
+    s.set(ox + 8, oy + bodyY + 4, PALETTE.DEEP_TIMBER);
+    s.fillRect(ox + 4, oy + bodyY + 4, 8, 1, PALETTE.MINT);
+  } else if (charId === 'cap') {
+    // Blue & white horizontal sailor stripes + red pocket/trim on pants
+    s.fillRect(ox + 4, oy + bodyY + 1, 8, 1, PALETTE.POND_WATER);
+    s.fillRect(ox + 4, oy + bodyY + 3, 8, 1, PALETTE.POND_WATER);
+    s.set(ox + 5, oy + bodyY + 4, PALETTE.HAIR_RED);
+    s.set(ox + 10, oy + bodyY + 4, PALETTE.HAIR_RED);
+  } else if (charId === 'lab') {
+    // Open white lab coat showing tan chest + mint belt
+    if (dir === 'down') {
+      s.fillRect(ox + 7, oy + bodyY + 1, 2, 3, cfg.skin);
+      s.fillRect(ox + 6, oy + bodyY + 4, 4, 1, PALETTE.MINT);
+    } else if (dir === 'up') {
+      s.fillRect(ox + 4, oy + bodyY + 1, 8, 4, PALETTE.LIGHT_STONE);
+      s.fillRect(ox + 5, oy + bodyY + 1, 6, 3, PALETTE.WHITE);
+    }
+  } else if (charId === 'spiky') {
+    // Bright coral shoulder straps & coral shorts
+    s.fillRect(ox + 4, oy + bodyY + 1, 2, 1, PALETTE.CORAL);
+    s.fillRect(ox + 10, oy + bodyY + 1, 2, 1, PALETTE.CORAL);
+    s.fillRect(ox + 4, oy + bodyY + 4, 8, 1, PALETTE.CORAL);
+  } else if (charId === 'blonde') {
+    // Dark jacket with crimson diagonal slash
+    s.fillRect(ox + 4, oy + bodyY + 1, 8, 4, PALETTE.INK);
+    s.set(ox + 5, oy + bodyY + 2, PALETTE.DARK_STONE);
+    s.set(ox + 6, oy + bodyY + 1, PALETTE.DARK_STONE);
+    if (dir === 'down') {
+      s.fillRect(ox + 6, oy + bodyY + 3, 4, 1, PALETTE.HAIR_RED);
+      s.fillRect(ox + 8, oy + bodyY + 4, 3, 1, PALETTE.CORAL);
+    }
+  }
+
+  // --- 3. Head Base (rounded 10x9 chibi head) ---
+  s.fillRect(ox + 4, oy + headY, 8, 1, PALETTE.INK);
+  s.fillRect(ox + 3, oy + headY + 1, 10, 7, PALETTE.INK);
+  s.fillRect(ox + 4, oy + headY + 8, 8, 1, PALETTE.INK);
+
+  s.fillRect(ox + 4, oy + headY + 1, 8, 7, cfg.skin);
+  s.fillRect(ox + 4, oy + headY + 7, 8, 1, cfg.skinShade);
+
+  // --- 4. Eyes (front & sides) ---
+  if (dir === 'down') {
+    s.fillRect(ox + 5, oy + headY + 4, 2, 2, cfg.eye);
+    s.fillRect(ox + 9, oy + headY + 4, 2, 2, cfg.eye);
+    // Tiny specular highlight on eyes for lively look
+    s.set(ox + 5, oy + headY + 4, PALETTE.WHITE);
+    s.set(ox + 9, oy + headY + 4, PALETTE.WHITE);
+  } else if (dir === 'left') {
+    s.fillRect(ox + 4, oy + headY + 4, 2, 2, cfg.eye);
+    s.set(ox + 4, oy + headY + 4, PALETTE.WHITE);
+  } else if (dir === 'right') {
+    s.fillRect(ox + 10, oy + headY + 4, 2, 2, cfg.eye);
+    s.set(ox + 11, oy + headY + 4, PALETTE.WHITE);
+  }
+
+  // --- 5. Character-Specific Hair & Hats (all 4 directions!) ---
+  const hy = headY;
+  if (charId === 'sunhat') {
+    // Blonde wavy side curls framing face/back
+    s.fillRect(ox + 2, oy + hy + 4, 2, 5, PALETTE.INK);
+    s.fillRect(ox + 3, oy + hy + 4, 1, 4, PALETTE.SAND);
+    s.fillRect(ox + 12, oy + hy + 4, 2, 5, PALETTE.INK);
+    s.fillRect(ox + 12, oy + hy + 4, 1, 4, PALETTE.SAND);
+    if (dir === 'up') {
+      s.fillRect(ox + 4, oy + hy + 4, 8, 5, PALETTE.WARM_CREAM);
+      s.fillRect(ox + 4, oy + hy + 7, 8, 2, PALETTE.SAND);
+    }
+    // Wide-brim white sunhat
+    s.fillRect(ox + 4, oy + hy - 3, 8, 4, PALETTE.INK);
+    s.fillRect(ox + 5, oy + hy - 2, 6, 3, PALETTE.WHITE);
+    s.fillRect(ox + 1, oy + hy + 1, 14, 3, PALETTE.INK);
+    s.fillRect(ox + 2, oy + hy + 1, 12, 2, PALETTE.WHITE);
+    s.fillRect(ox + 2, oy + hy + 2, 12, 1, PALETTE.LAVENDER);
+    s.fillRect(ox + 4, oy + hy, 8, 1, PALETTE.LAVENDER);
+  } else if (charId === 'beanie') {
+    // Messy dark hair bangs / back
+    s.fillRect(ox + 2, oy + hy + 2, 12, 3, PALETTE.INK);
+    if (dir === 'down') {
+      s.fillRect(ox + 4, oy + hy + 3, 8, 1, PALETTE.INK);
+      s.set(ox + 3, oy + hy + 5, PALETTE.INK);
+      s.set(ox + 12, oy + hy + 5, PALETTE.INK);
+    } else if (dir === 'up') {
+      s.fillRect(ox + 3, oy + hy + 2, 10, 7, PALETTE.INK);
+      s.fillRect(ox + 5, oy + hy + 4, 6, 3, PALETTE.DARK_STONE);
+    } else if (dir === 'left') {
+      s.fillRect(ox + 7, oy + hy + 2, 6, 6, PALETTE.INK);
+    } else {
+      s.fillRect(ox + 3, oy + hy + 2, 6, 6, PALETTE.INK);
+    }
+    // Tall red pom-pom beanie with white patch
+    s.fillRect(ox + 6, oy + hy - 5, 4, 2, PALETTE.INK);
+    s.fillRect(ox + 7, oy + hy - 4, 2, 1, PALETTE.CORAL);
+    s.fillRect(ox + 3, oy + hy - 3, 10, 6, PALETTE.INK);
+    s.fillRect(ox + 4, oy + hy - 2, 8, 4, PALETTE.HAIR_RED);
+    s.fillRect(ox + 4, oy + hy - 2, 6, 1, PALETTE.CORAL);
+    s.fillRect(ox + 4, oy + hy + 1, 8, 1, PALETTE.HAIR_RED_DARK);
+    if (dir === 'down') {
+      s.fillRect(ox + 7, oy + hy, 2, 2, PALETTE.WHITE);
+    }
+  } else if (charId === 'cap') {
+    // Dark curly hair under cap
+    if (dir === 'up') {
+      s.fillRect(ox + 3, oy + hy + 2, 10, 7, PALETTE.INK);
+      s.fillRect(ox + 4, oy + hy + 4, 8, 3, PALETTE.DARK_STONE);
+    } else if (dir === 'down') {
+      s.fillRect(ox + 3, oy + hy + 3, 2, 4, PALETTE.INK);
+      s.fillRect(ox + 11, oy + hy + 3, 2, 4, PALETTE.INK);
+    } else if (dir === 'left') {
+      s.fillRect(ox + 8, oy + hy + 3, 5, 5, PALETTE.INK);
+    } else {
+      s.fillRect(ox + 3, oy + hy + 3, 5, 5, PALETTE.INK);
+    }
+    // Dark charcoal cap + pond-shimmer blue visor + white crest
+    s.fillRect(ox + 3, oy + hy - 2, 10, 5, PALETTE.INK);
+    s.fillRect(ox + 4, oy + hy - 1, 8, 3, PALETTE.DARK_STONE);
+    if (dir === 'down') {
+      s.fillRect(ox + 7, oy + hy - 1, 2, 1, PALETTE.WHITE);
+      s.fillRect(ox + 3, oy + hy + 2, 10, 2, PALETTE.INK);
+      s.fillRect(ox + 4, oy + hy + 2, 8, 1, PALETTE.POND_SHIMMER);
+    } else if (dir === 'left') {
+      s.fillRect(ox + 2, oy + hy + 2, 6, 2, PALETTE.INK);
+      s.fillRect(ox + 2, oy + hy + 2, 5, 1, PALETTE.POND_SHIMMER);
+    } else if (dir === 'right') {
+      s.fillRect(ox + 8, oy + hy + 2, 6, 2, PALETTE.INK);
+      s.fillRect(ox + 9, oy + hy + 2, 5, 1, PALETTE.POND_SHIMMER);
+    }
+  } else if (charId === 'lab') {
+    // Teal side hair tufts + white baseball cap with rainbow crest
+    if (dir === 'up') {
+      s.fillRect(ox + 3, oy + hy + 3, 10, 5, PALETTE.DEEP_SAGE);
+      s.fillRect(ox + 4, oy + hy + 6, 8, 2, PALETTE.PINE_SHADOW);
+    } else if (dir === 'down') {
+      s.set(ox + 3, oy + hy + 3, PALETTE.MINT_SHADOW);
+      s.set(ox + 12, oy + hy + 3, PALETTE.MINT_SHADOW);
+    }
+    s.fillRect(ox + 3, oy + hy - 2, 10, 5, PALETTE.INK);
+    s.fillRect(ox + 4, oy + hy - 1, 8, 3, PALETTE.WHITE);
+    s.fillRect(ox + 4, oy + hy + 1, 8, 1, PALETTE.LAVENDER);
+    if (dir === 'down') {
+      s.set(ox + 6, oy + hy, PALETTE.CORAL);
+      s.set(ox + 7, oy + hy, PALETTE.HAIR_YELLOW);
+      s.set(ox + 8, oy + hy, PALETTE.MINT);
+      s.set(ox + 9, oy + hy, PALETTE.POND_SHIMMER);
+    } else if (dir === 'left') {
+      s.fillRect(ox + 2, oy + hy + 1, 4, 2, PALETTE.INK);
+      s.fillRect(ox + 2, oy + hy + 1, 3, 1, PALETTE.WHITE);
+    } else if (dir === 'right') {
+      s.fillRect(ox + 10, oy + hy + 1, 4, 2, PALETTE.INK);
+      s.fillRect(ox + 11, oy + hy + 1, 3, 1, PALETTE.WHITE);
+    }
+  } else if (charId === 'spiky') {
+    // Tall dark pine-green spiky topknot hair
+    s.fillRect(ox + 5, oy + hy - 4, 6, 3, PALETTE.INK);
+    s.set(ox + 6, oy + hy - 3, PALETTE.DEEP_SAGE);
+    s.set(ox + 8, oy + hy - 4, PALETTE.DEEP_SAGE);
+    s.set(ox + 9, oy + hy - 3, PALETTE.LUSH_GREEN);
+    s.fillRect(ox + 3, oy + hy - 1, 10, 4, PALETTE.INK);
+    s.fillRect(ox + 4, oy + hy, 8, 2, PALETTE.PINE_SHADOW);
+    s.fillRect(ox + 5, oy + hy, 5, 1, PALETTE.DEEP_SAGE);
+    if (dir === 'up') {
+      s.fillRect(ox + 3, oy + hy + 1, 10, 7, PALETTE.PINE_SHADOW);
+      s.fillRect(ox + 4, oy + hy + 2, 8, 4, PALETTE.DEEP_SAGE);
+    } else if (dir === 'down') {
+      s.fillRect(ox + 3, oy + hy + 2, 1, 4, PALETTE.PINE_SHADOW);
+      s.fillRect(ox + 12, oy + hy + 2, 1, 4, PALETTE.PINE_SHADOW);
+    } else if (dir === 'left') {
+      s.fillRect(ox + 8, oy + hy + 2, 5, 5, PALETTE.PINE_SHADOW);
+    } else {
+      s.fillRect(ox + 3, oy + hy + 2, 5, 5, PALETTE.PINE_SHADOW);
+    }
+  } else if (charId === 'blonde') {
+    // Dramatic spiky asymmetrical blonde hair sweeping over left eye
+    s.fillRect(ox + 2, oy + hy - 3, 11, 5, PALETTE.INK);
+    s.fillRect(ox + 3, oy + hy - 2, 9, 4, PALETTE.WARM_CREAM);
+    s.fillRect(ox + 5, oy + hy - 4, 4, 2, PALETTE.INK);
+    s.fillRect(ox + 6, oy + hy - 3, 2, 1, PALETTE.WARM_CREAM);
+    s.fillRect(ox + 8, oy + hy, 4, 2, PALETTE.SAND);
+    if (dir === 'down') {
+      // Swept bang covering right-viewer/left eye slightly
+      s.fillRect(ox + 4, oy + hy + 2, 4, 3, PALETTE.WARM_CREAM);
+      s.fillRect(ox + 4, oy + hy + 4, 3, 1, PALETTE.SAND);
+    } else if (dir === 'up') {
+      s.fillRect(ox + 3, oy + hy + 1, 10, 7, PALETTE.WARM_CREAM);
+      s.fillRect(ox + 4, oy + hy + 5, 8, 3, PALETTE.SAND);
+    } else if (dir === 'left') {
+      s.fillRect(ox + 7, oy + hy + 1, 6, 6, PALETTE.WARM_CREAM);
+      s.fillRect(ox + 9, oy + hy + 4, 4, 3, PALETTE.SAND);
+    } else {
+      s.fillRect(ox + 3, oy + hy + 1, 6, 6, PALETTE.WARM_CREAM);
+      s.fillRect(ox + 3, oy + hy + 4, 4, 3, PALETTE.SAND);
+    }
+  }
+}
+
+function buildCharacterSheet(charId) {
+  const s = new PixelSurface(96, 96);
+  for (let row = 0; row < DIRECTIONS.length; row++) {
+    for (let col = 0; col < 6; col++) {
+      drawCharacterCell(s, col, row, DIRECTIONS[row], charId);
+    }
+  }
+  return s;
+}
+
 function main() {
   const outputs = [
     ['player_base.png', buildPlayerBaseSheet()],
@@ -3914,6 +4259,12 @@ function main() {
     ['player_hair_blue.png', buildHairSheet('blue')],
     ['player_hair_yellow.png', buildHairSheet('yellow')],
     ['player_hair_green.png', buildHairSheet('green')],
+    ['char_sunhat.png', buildCharacterSheet('sunhat')],
+    ['char_beanie.png', buildCharacterSheet('beanie')],
+    ['char_cap.png', buildCharacterSheet('cap')],
+    ['char_lab.png', buildCharacterSheet('lab')],
+    ['char_spiky.png', buildCharacterSheet('spiky')],
+    ['char_blonde.png', buildCharacterSheet('blonde')],
     ['player_fx.png', buildPlayerFxSheet()],
     ['village_tiles.png', buildVillageTilesSheet()],
     ['village_houses.png', buildVillageHousesSheet()],

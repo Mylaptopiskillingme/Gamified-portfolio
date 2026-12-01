@@ -1,12 +1,65 @@
 # Skandha's Pixel-Art Portfolio Game
 
-Interactive 2D top-down pixel-art portfolio built with Vite, TypeScript, and HTML Canvas 2D (`320×180` internal resolution, integer-scaled).
+Interactive 2D top-down pixel-art portfolio built with Vite, TypeScript, and HTML Canvas 2D (`320×180` internal resolution, full-screen pixelated rendering, 60fps fixed timestep), paired with a fast, accessible Classic Portfolio fallback view. Zero external audio files, zero analytics, and zero third-party tracking.
 
-## Commands
+## How to Run Locally
 
-- `npm run dev` — Start local dev server
-- `npm run build` — Typecheck (`tsc --noEmit`) and build production bundle
-- `npm run generate:sprites` — Regenerate deterministic PNG sprite sheets into `src/assets/sprites/`
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173/` in your browser.
+
+### Scripts
+- `npm run dev` — Start the local Vite dev server with hot reload
+- `npm run build` — Run TypeScript typechecking (`tsc --noEmit`) and build the production bundle into `dist/`
+- `npm run preview` — Serve the built `dist/` bundle locally to verify production behavior
+- `npm run generate:sprites` — Regenerate all deterministic PNG sprite sheets into `src/assets/sprites/`
+
+---
+
+## How to Edit Content (`src/content.ts`)
+
+All portfolio copy, skills, case studies, AI workflow stages, and contact links live in a single typed file: `src/content.ts`. Both the interactive village interiors and the Classic Portfolio view read from `CONTENT` automatically.
+
+- **Bio / About sections:** Edit entries in `CONTENT.about.sections[]`.
+- **AI workflow stages:** Edit entries in `CONTENT.aiWorkflow[]` (search for `TODO` comments to replace any remaining placeholder text with your own wording).
+- **Contact links:** Update the `contact` section items in `CONTENT.about.sections[]`.
+
+## How to Add a New Project
+
+Adding a project is a **one-object change** in `src/content.ts`:
+
+1. Place your project screenshots inside `src/assets/projects/<project-slug>/` and import them at the top of `src/content.ts`.
+2. Append a new `ProjectContent` object to `CONTENT.projects[]` (`id`, `title`, `role`, `timeline`, `problem`, `outcome`, `caseStudyUrl`, `keyImages`).
+3. Both the **My Work** gallery room (which auto-adjusts layout for 2–8 frames) and the **Classic Portfolio** grid will automatically display the new project.
+
+## How to Add a New House
+
+1. **Constants (`src/constants.ts`):** Add the new scene ID to `HouseSceneId`, `SCENE_LABELS`, and `HOUSE_ACCENTS`.
+2. **Sprite (`scripts/generate-sprites.mjs` + `src/assets/spriteSheets.ts`):** Add a `72×72` house column to `village_houses.png` and register its `village.house.<id>` key (plus floor/wall/doormat tiles in `interior_tiles.png` / `interior_props.png`).
+3. **Village placement (`src/scenes/villageScene.ts`):** Add an entry to `HOUSE_DEFS` with `tileX`, `tileY`, `label`, and `doorOffsetX`, and paint a sand path leading to its door.
+4. **Interior & Registry (`src/scenes/interiorScene.ts`, `src/game.ts`):** Add a room builder method in `InteriorScene`, instantiate `new InteriorScene(sceneContext, '<id>')` in `Game`, and register it in `this.scenes`.
+
+---
+
+## Deploying to Vercel or Netlify
+
+This project includes pre-configured `vercel.json`, `netlify.toml`, `public/404.html`, and `public/og-image.png`.
+
+### Deploy to Vercel (Step by Step)
+1. Push this repository to GitHub, GitLab, or Bitbucket.
+2. Go to [vercel.com/new](https://vercel.com/new) and import your repository.
+3. Vercel automatically detects `vercel.json` (`framework: vite`, Build Command: `npm run build`, Output Directory: `dist`).
+4. Click **Deploy**.
+5. *(Optional)* Update `<link rel="canonical">` and `og:url` in `index.html` to your custom domain once connected.
+
+### Deploy to Netlify (Step by Step)
+1. Push this repository to GitHub, GitLab, or Bitbucket.
+2. Go to [app.netlify.com](https://app.netlify.com) → **Add new site** → **Import an existing project**.
+3. Select your repository — Netlify automatically reads `netlify.toml` (Build Command: `npm run build`, Publish Directory: `dist`, 404 redirect to `/404.html`).
+4. Click **Deploy site**.
 
 ---
 
@@ -15,11 +68,12 @@ Interactive 2D top-down pixel-art portfolio built with Vite, TypeScript, and HTM
 All sprite sheets live in `src/assets/sprites/` and are loaded and cached by key via `AssetLoader` (`src/assets/assetLoader.ts`) and `src/assets/spriteSheets.ts`. You can replace any generated PNG with your own hand-drawn PNG using the **exact same filename, dimensions, and grid layout**—no game code changes required.
 
 ### Palette & Style Rules
+- Strictly 32-colour Art Bible palette (`MASTER_PALETTE_HEX` in `src/constants.ts`)
 - 1px near-black exterior outline (`#14121F`)
 - Top-left (`↘`) lighting direction
 - No anti-aliasing or semi-transparent pixels (use `alpha = 255` or `0`)
 
-### 1. Player Base (`player_base.png`)
+### 1. Playable Characters (`char_sunhat.png`, `char_beanie.png`, `char_cap.png`, `char_lab.png`, `char_spiky.png`, `char_blonde.png`)
 - **Sheet size:** `96 × 96` px (`6 columns × 4 rows`)
 - **Frame size:** `16 × 24` px
 - **Rows (directions):**
@@ -34,14 +88,9 @@ All sprite sheets live in `src/assets/sprites/` and are loaded and cached by key
   - Col `3`: `walk.1` (passing neutral)
   - Col `4`: `walk.2` (step B + 1px bob)
   - Col `5`: `walk.3` (passing neutral)
-- **Registered keys:** `player.base.<dir>.idle.<0|1>` and `player.base.<dir>.walk.<0|1|2|3>`
+- **Registered keys:** `char.<sunhat|beanie|cap|lab|spiky|blonde>.<dir>.idle.<0|1>` and `char.<id>.<dir>.walk.<0|1|2|3>`
 
-### 2. Player Hair Variants (`player_hair_red.png`, `player_hair_blue.png`, `player_hair_yellow.png`, `player_hair_green.png`)
-- **Sheet size:** `96 × 96` px (`6 columns × 4 rows`, `16 × 24` px per frame)
-- Uses the exact same row/column layout and head-bob alignment as `player_base.png` so each hair layer composites cleanly over the chibi head without covering the eyes.
-- **Registered keys:** `player.hair.<red|blue|yellow|green>.<dir>.idle.<0|1>` and `player.hair.<red|blue|yellow|green>.<dir>.walk.<0|1|2|3>`
-
-### 3. Player Shadow & Walk Dust (`player_fx.png`)
+### 2. Player Shadow & Walk Dust (`player_fx.png`)
 - **Sheet size:** `40 × 8` px (single row)
 - **Slices:**
   - `player.shadow`: `sx: 0, sy: 0, sw: 16, sh: 8` (anchored under feet at `y + 17`)

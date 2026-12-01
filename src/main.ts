@@ -9,7 +9,6 @@
 import './ui/styles.css';
 import { CONTENT } from './content';
 import { Game } from './game';
-import { renderClassicPortfolio } from './ui/classicView';
 import { HudController } from './ui/hud';
 import { PanelManager } from './ui/panel';
 import { TouchControls } from './ui/touchControls';
@@ -26,6 +25,7 @@ async function bootstrap(): Promise<void> {
   const gameShell = requireElement<HTMLElement>('game-shell');
   const canvas = requireElement<HTMLCanvasElement>('game-canvas');
   const classicRoot = requireElement<HTMLElement>('classic-root');
+  const homeBtn = requireElement<HTMLButtonElement>('btn-home');
   const locationEl = requireElement<HTMLElement>('hud-location');
   const visitedEl = requireElement<HTMLElement>('hud-visited');
   const coinsEl = requireElement<HTMLElement>('hud-coins');
@@ -96,12 +96,15 @@ async function bootstrap(): Promise<void> {
     },
   );
 
-  const setClassicMode = (enabled: boolean): void => {
+  const setClassicMode = async (enabled: boolean): Promise<void> => {
     isClassicMode = enabled;
     document.body.classList.toggle('is-playing', !enabled);
     if (enabled) {
       panel.close();
-      renderClassicPortfolio(classicRoot, () => setClassicMode(false));
+      const { renderClassicPortfolio } = await import('./ui/classicView');
+      renderClassicPortfolio(classicRoot, () => {
+        void setClassicMode(false);
+      });
       gameShell.hidden = true;
       classicRoot.hidden = false;
       window.scrollTo(0, 0);
@@ -120,6 +123,7 @@ async function bootstrap(): Promise<void> {
 
   const hud = new HudController(
     {
+      homeBtn,
       locationEl,
       visitedEl,
       coinsEl,
@@ -134,11 +138,18 @@ async function bootstrap(): Promise<void> {
     game.getCompanions(),
     game.getAudio(),
     {
+      onReturnHome: () => {
+        panel.close();
+        game.returnToTitle();
+        canvas.focus();
+      },
       onOpenHelp: () => {
         game.getAudio().playPanelOpen();
         panel.open({ kind: 'controls' });
       },
-      onOpenClassic: () => setClassicMode(true),
+      onOpenClassic: () => {
+        void setClassicMode(true);
+      },
       onOpenContact: () => {
         if (contactSection) {
           panel.open({ kind: 'about', section: contactSection });
@@ -149,8 +160,22 @@ async function bootstrap(): Promise<void> {
 
   canvas.addEventListener('click', () => canvas.focus());
 
-  await game.start();
+  const loadingOverlay = document.getElementById('loading-overlay');
+  const loadingFill = document.getElementById('loading-bar-fill');
+  const loadingPct = document.getElementById('loading-pct');
+  const loadingBar = document.getElementById('loading-progressbar');
+
+  await game.start((progress) => {
+    const pct = Math.round(progress * 100);
+    if (loadingFill) loadingFill.style.width = `${pct}%`;
+    if (loadingPct) loadingPct.textContent = `${pct}%`;
+    if (loadingBar) loadingBar.setAttribute('aria-valuenow', String(pct));
+  });
+
   hud.bindIcons(game.getAssets());
+  if (loadingOverlay) {
+    loadingOverlay.hidden = true;
+  }
   canvas.focus();
 }
 

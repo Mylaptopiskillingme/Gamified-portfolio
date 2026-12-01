@@ -81,6 +81,16 @@
           </button>
         </div>
         <div class="hud-left">
+          <button
+            id="btn-home"
+            type="button"
+            class="hud-pill hud-btn"
+            hidden
+            aria-label="Back to title screen"
+            title="Back to title screen (change character style)"
+          >
+            ← Title
+          </button>
           <span id="hud-location" class="hud-pill hud-location" data-scene="title" aria-live="polite">
             <img class="hud-icon" data-icon="pin" width="16" height="16" alt="" aria-hidden="true" hidden />
             <span class="hud-label">Title</span>
@@ -115,6 +125,24 @@
         aria-label="Skandha Guhan interactive pixel-art portfolio village"
         aria-describedby="game-sr-desc"
       ></canvas>
+
+      <!-- Pixel-Style Asset Loading Overlay (zero layout shift) -->
+      <div
+        id="loading-overlay"
+        class="loading-overlay"
+        role="status"
+        aria-live="polite"
+        aria-label="Loading portfolio village"
+      >
+        <div class="loading-card">
+          <div class="loading-title">SKANDHA</div>
+          <div class="loading-subtitle">LOADING VILLAGE...</div>
+          <div class="loading-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loading-progressbar">
+            <div id="loading-bar-fill" class="loading-bar-fill"></div>
+          </div>
+          <div id="loading-pct" class="loading-pct">0%</div>
+        </div>
+      </div>
 
       <!-- Subtle all-houses-visited contact prompt -->
       <aside

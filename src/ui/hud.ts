@@ -14,6 +14,7 @@ import { CompanionStore } from '../systems/companions';
 const TOTAL_PORTFOLIO_HOUSES = 3;
 
 export interface HudElements {
+  readonly homeBtn: HTMLButtonElement;
   readonly locationEl: HTMLElement;
   readonly visitedEl: HTMLElement;
   readonly coinsEl: HTMLElement;
@@ -50,6 +51,7 @@ export class HudController {
     companions: CompanionStore,
     audio: AudioSystem,
     callbacks: {
+      onReturnHome: () => void;
       onOpenHelp: () => void;
       onOpenClassic: () => void;
       onOpenContact: () => void;
@@ -76,6 +78,7 @@ export class HudController {
       this.audio.unlock();
       this.audio.toggleMute();
     });
+    this.elements.homeBtn.addEventListener('click', callbacks.onReturnHome);
     this.elements.helpBtn.addEventListener('click', callbacks.onOpenHelp);
     this.elements.classicToggleBtn.addEventListener('click', callbacks.onOpenClassic);
     this.elements.toastContactBtn.addEventListener('click', callbacks.onOpenContact);
@@ -117,6 +120,7 @@ export class HudController {
     }
 
     const isTitle = sceneId === 'title';
+    this.elements.homeBtn.hidden = isTitle;
     this.elements.visitedEl.hidden = isTitle;
     this.elements.coinsEl.hidden = isTitle;
 

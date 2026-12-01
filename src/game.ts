@@ -35,14 +35,33 @@ export class Game {
   private readonly titleScene: TitleScene;
   private readonly vignetteCanvas: HTMLCanvasElement;
   private activeScene: Scene;
-  private hairVariant: HairVariant = 'none';
+  private hairVariant: HairVariant = 'beanie';
   private rafId: number | null = null;
   private lastTimestamp = 0;
   private accumulator = 0;
   private paused = false;
+  private tabHidden = false;
 
   private readonly handleResize = (): void => {
     this.resizeCanvasInteger();
+  };
+
+  private readonly handleVisibilityChange = (): void => {
+    if (document.visibilityState !== 'visible') {
+      this.tabHidden = true;
+      this.input.clear();
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+    } else if (this.tabHidden) {
+      this.tabHidden = false;
+      this.lastTimestamp = performance.now();
+      this.accumulator = 0;
+      if (this.rafId === null) {
+        this.rafId = requestAnimationFrame(this.loop);
+      }
+    }
   };
 
   private readonly handleCanvasClick = (event: MouseEvent): void => {
@@ -118,12 +137,15 @@ export class Game {
     return this.input;
   }
 
-  public async start(): Promise<void> {
-    await loadGameSpriteSheets(this.assets);
+  public async start(
+    onProgress?: (progress: number) => void,
+  ): Promise<void> {
+    await loadGameSpriteSheets(this.assets, onProgress);
 
     this.input.attach();
     this.audio.attach();
     window.addEventListener('resize', this.handleResize);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
     this.canvas.addEventListener('click', this.handleCanvasClick);
     this.resizeCanvasInteger();
 
@@ -154,6 +176,7 @@ export class Game {
     this.input.detach();
     this.audio.detach();
     window.removeEventListener('resize', this.handleResize);
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     this.canvas.removeEventListener('click', this.handleCanvasClick);
   }
 
@@ -171,16 +194,26 @@ export class Game {
     return this.activeScene.id;
   }
 
-  /** Resize canvas display strictly by integer multiples of 320x180. */
-  public resizeCanvasInteger(): void {
-    const scaleX = Math.floor(window.innerWidth / GAME.WIDTH);
-    const scaleY = Math.floor(window.innerHeight / GAME.HEIGHT);
-    const scale = Math.max(1, Math.min(scaleX, scaleY));
+  /** Return to the Title Screen so the player can change character style/hair anytime. */
+  public returnToTitle(): void {
+    if (this.activeScene.id === 'title') return;
+    this.transitionTo('title');
+  }
 
+  /** Size canvas edge-to-edge full screen on landscape/desktop, and full-width 16:9 on portrait. */
+  public resizeCanvasInteger(): void {
     this.canvas.width = GAME.WIDTH;
     this.canvas.height = GAME.HEIGHT;
-    this.canvas.style.width = `${GAME.WIDTH * scale}px`;
-    this.canvas.style.height = `${GAME.HEIGHT * scale}px`;
+
+    if (window.innerWidth >= window.innerHeight) {
+      this.canvas.style.width = '100vw';
+      this.canvas.style.height = '100dvh';
+    } else {
+      const w = window.innerWidth;
+      const h = Math.round((w * GAME.HEIGHT) / GAME.WIDTH);
+      this.canvas.style.width = `${w}px`;
+      this.canvas.style.height = `${h}px`;
+    }
     this.ctx.imageSmoothingEnabled = false;
   }
 

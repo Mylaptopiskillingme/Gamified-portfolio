@@ -85,13 +85,12 @@ body.is-playing {
 
 #game-canvas {
   display: block;
-  max-width: 100vw;
-  max-height: 100dvh;
+  width: 100vw;
+  height: 100dvh;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   outline: none;
   touch-action: none;
-  box-shadow: 0 0 0 2px var(--lavender);
 }
 
 /* --- Minimal HUD --- */
@@ -214,6 +213,7 @@ body.is-playing {
 
 .hud-visited[hidden],
 .hud-coins[hidden],
+#btn-home[hidden],
 #btn-mount-toggle[hidden] {
   display: none;
 }
@@ -1398,7 +1398,7 @@ body.is-playing {
 }
 
 #game-canvas:focus-visible {
-  box-shadow: 0 0 0 3px var(--hair-yellow);
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1410,4 +1410,73 @@ body.is-playing {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+
+/* --- Pixel-Style Loading Screen Overlay (Stage 4 Sub-Phase E) --- */
+
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ink);
+  z-index: 40;
+  padding: 20px;
+}
+
+.loading-overlay[hidden] {
+  display: none;
+}
+
+.loading-card {
+  width: min(320px, 100%);
+  padding: 24px 20px;
+  text-align: center;
+  background: var(--ink);
+  border: 2px solid var(--lavender);
+  box-shadow:
+    inset 0 0 0 2px var(--deep-lavender),
+    4px 4px 0 var(--indigo);
+  display: grid;
+  gap: 12px;
+}
+
+.loading-title {
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--white);
+}
+
+.loading-subtitle {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--lavender);
+}
+
+.loading-bar-track {
+  width: 100%;
+  height: 16px;
+  padding: 2px;
+  background: var(--ink);
+  border: 2px solid var(--lavender);
+}
+
+.loading-bar-fill {
+  width: 0%;
+  height: 100%;
+  background: var(--mint);
+  transition: width 80ms linear;
+}
+
+.loading-pct {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--sand);
 }

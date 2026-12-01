@@ -2,7 +2,10 @@
  * Single source of truth for all portfolio content.
  * Extracted verbatim from https://skandhaguhan.framer.website/
  *
- * Adding a new project is a single-object addition to `CONTENT.projects`.
+ * One-object additions:
+ * - Add a project       -> append 1 object to `CONTENT.projects`
+ * - Add an About prop   -> append 1 object to `CONTENT.about.sections`
+ * - Add an AI stage     -> append 1 object to `CONTENT.aiWorkflow`
  */
 
 import traveligoCover from './assets/projects/traveligo/cover.png';
@@ -12,9 +15,19 @@ import handmadeTalesCover from './assets/projects/handmade-tales/cover.png';
 import handmadeTalesSlide1 from './assets/projects/handmade-tales/slide-1.png';
 import handmadeTalesSlide2 from './assets/projects/handmade-tales/slide-2.png';
 
+export type AboutPropKind =
+  | 'bookshelf'
+  | 'desk'
+  | 'photo'
+  | 'plant'
+  | 'noticeboard';
+
+export type AiPropKind = 'monitor' | 'whiteboard' | 'notes';
+
 export interface ContactLink {
   readonly label: string;
   readonly url: string;
+  readonly isTodo?: boolean;
 }
 
 export interface WorkHistoryItem {
@@ -29,18 +42,31 @@ export interface Testimonial {
   readonly role: string;
 }
 
+export interface AboutSection {
+  readonly id: string;
+  readonly propKind: AboutPropKind;
+  readonly propLabel: string;
+  readonly panelTitle: string;
+  readonly subtitle: string;
+  readonly contentKind: 'bio' | 'skills-tools' | 'experience-education' | 'chapters' | 'contact';
+}
+
 export interface AboutContent {
   readonly name: string;
   readonly role: string;
   readonly tagline: string;
   readonly heroSubcopy: string;
   readonly bio: readonly string[];
+  readonly chaptersNote: string;
+  readonly chapters: readonly { readonly title: string; readonly lesson: string }[];
   readonly skills: readonly string[];
   readonly tools: readonly string[];
   readonly education: readonly string[];
   readonly workHistory: readonly WorkHistoryItem[];
   readonly testimonials: readonly Testimonial[];
   readonly contactLinks: readonly ContactLink[];
+  /** Drives the interactive props in the "About Me" room (1 object = 1 prop). */
+  readonly sections: readonly AboutSection[];
 }
 
 export interface ProjectImage {
@@ -62,14 +88,22 @@ export interface ProjectContent {
 
 export interface AiWorkflowStage {
   readonly id: string;
+  readonly propKind: AiPropKind;
   readonly stage: string;
-  readonly humanRole: string;
-  readonly aiRole: string;
+  readonly aiDoes: string;
+  readonly humanDecides: string;
+  readonly tools: readonly string[];
+  readonly isPlaceholder?: boolean;
 }
 
 export interface PortfolioContent {
   readonly about: AboutContent;
   readonly projects: readonly ProjectContent[];
+  readonly aiIntro: {
+    readonly heading: string;
+    readonly tagline: string;
+    readonly body: string;
+  };
   readonly aiWorkflow: readonly AiWorkflowStage[];
 }
 
@@ -84,21 +118,28 @@ export const CONTENT: PortfolioContent = {
       'Me - boy live Chennai love travel, cars, animals, football and food.',
       'In design – Love make difference in world, one pixel at a time, make big bad systems, small and happy make me happy.',
       "Lil more stuff - My adhd brain think outside box cuz me don't know where box is, also love finding limits and breaking them. Me create my own limits, that's where design is best.",
-      'I learnt discipline from football, empathy from animals, and balance from food. None of them were design lessons, but somehow, they became the foundation of how I design.',
+      'Some of the best things in life are messy a saucy subway, a juicy burrito, or a raj kachori. And honestly, so am I. My life’s a mess, but that’s half the fun. Great ideas often start messy and unfiltered. The real craft is finding the core, giving it structure, and making it accessible.',
     ],
-    // TODO: Confirm/expand explicit skill tags — only general craft & values were in text on the Framer site
+    chaptersNote:
+      'I learnt discipline from football, empathy from animals, and balance from food. None of them were design lessons, but somehow, they became the foundation of how I design.',
+    chapters: [
+      { title: 'Football', lesson: 'Discipline' },
+      { title: 'Animals', lesson: 'Empathy' },
+      { title: 'Food', lesson: 'Balance' },
+    ],
+    // TODO: Confirm/expand explicit skill tags — Framer site only states Product Design / UI/UX Design in text
     skills: [
       'Product Design',
       'UI/UX Design',
-      'TODO: Add specific skills (e.g., Design Systems, Prototyping, User Research)',
+      'TODO: Add specific skills (e.g., User Research, Prototyping, Design Systems)',
     ],
-    // TODO: Other tools on the Framer homepage ("Fluent / Learning / Next project" & "Supercharged by:") were rendered as icon images without alt text
+    // TODO: Other tools on the Framer homepage ("Fluent / Learning / Next project" & "Supercharged by:") were icon images without alt text
     tools: [
       'Figma',
-      'TODO: List the rest of your tools from the Fluent / Learning / Supercharged by icon strips',
+      'TODO: Add the rest of your tools from your Framer icon strip',
     ],
     // TODO: Education section was not present on https://skandhaguhan.framer.website/
-    education: ['TODO: Add education details (degree, college, years)'],
+    education: ['TODO: Add education details (degree, institution, graduation year)'],
     workHistory: [
       {
         company: 'Mastered (Australia)',
@@ -141,23 +182,72 @@ export const CONTENT: PortfolioContent = {
         role: 'CEO, Mastered',
       },
     ],
-    // TODO: Direct email / LinkedIn / social links were not present in the Framer HTML (Contact uses a Framer form)
+    // TODO: Direct email / LinkedIn / Behance links were not present in the Framer HTML (Contact uses a Framer form)
     contactLinks: [
       {
         label: 'Framer Portfolio',
         url: 'https://skandhaguhan.framer.website/',
       },
       {
-        label: 'About / Contact Page',
+        label: 'About & Contact Page',
         url: 'https://skandhaguhan.framer.website/about-me',
       },
       {
         label: 'TODO: Add Email (mailto:...)',
         url: 'https://skandhaguhan.framer.website/about-me',
+        isTodo: true,
       },
       {
         label: 'TODO: Add LinkedIn URL',
         url: 'https://skandhaguhan.framer.website/about-me',
+        isTodo: true,
+      },
+      {
+        label: 'TODO: Add Behance / Dribbble URL',
+        url: 'https://skandhaguhan.framer.website/about-me',
+        isTodo: true,
+      },
+    ],
+    sections: [
+      {
+        id: 'about-bookshelf',
+        propKind: 'bookshelf',
+        propLabel: 'BOOKSHELF',
+        panelTitle: 'My Story',
+        subtitle: 'The human behind the pixels',
+        contentKind: 'bio',
+      },
+      {
+        id: 'about-desk',
+        propKind: 'desk',
+        propLabel: 'DESK',
+        panelTitle: 'Skills & Tools',
+        subtitle: 'Jack of all trades is a master of none, but I sure am a master of some.',
+        contentKind: 'skills-tools',
+      },
+      {
+        id: 'about-photo',
+        propKind: 'photo',
+        propLabel: 'PHOTO',
+        panelTitle: 'Experience & Education',
+        subtitle: "Here's where I've left my footprints",
+        contentKind: 'experience-education',
+      },
+      {
+        id: 'about-plant',
+        propKind: 'plant',
+        propLabel: 'PLANT',
+        panelTitle: 'Life Outside Pixels',
+        subtitle: 'Important chapters of my life',
+        contentKind: 'chapters',
+      },
+      {
+        id: 'about-noticeboard',
+        propKind: 'noticeboard',
+        propLabel: 'NOTICEBOARD',
+        panelTitle: 'Contact & Links',
+        subtitle: 'Open for work — say hello',
+        contentKind: 'contact',
       },
     ],
   },
@@ -196,11 +286,10 @@ export const CONTENT: PortfolioContent = {
       title: 'Handmade Tales',
       role: 'Digital product designer (In-house designer)',
       timeline: 'Aug 2025 - Jan 2026',
-      // TODO: The /handmade-tales Framer page is a 29-slide image deck with no HTML body text — paste your preferred short summary, problem, and outcome here
+      // TODO: The /handmade-tales Framer page is a 29-slide image deck with no HTML body text
       shortSummary:
-        'TODO: Add short summary for Handmade Tales (the Framer case study is currently a 29-slide image deck without HTML text).',
-      problem:
-        'TODO: Add problem statement for Handmade Tales.',
+        'TODO: Add short summary for Handmade Tales (the Framer case study is a 29-slide image deck without HTML text).',
+      problem: 'TODO: Add problem statement for Handmade Tales.',
       outcome:
         '"Working with Skandha felt like handing our brand to someone who truly cared. He took the time to understand our story and values, and his thoughtful approach and attention to detail made the final result even better than we imagined. He delivered on time and we’d happily recommend him." — Saranya, Co-founder & Creative Director, Handmade Tales. TODO: Add project outcome details.',
       keyImages: [
@@ -221,44 +310,68 @@ export const CONTENT: PortfolioContent = {
     },
   ],
 
-  // Placeholder stages matching the 6 stages on https://skandhaguhan.framer.website/ai
-  // Fill in your exact humanRole / aiRole details in a later stage.
+  aiIntro: {
+    heading: 'The Ai way',
+    tagline: 'AI is my horsepower not my driver',
+    body: "AI wasn't used to make design decisions for me, it was used to remove repetitive research and exploration work so I could spend more time evaluating ideas, validating assumptions, and refining the final experience.",
+  },
+
+  // Stage titles match https://skandhaguhan.framer.website/ai; hover details were not in static HTML
+  // Adding a new AI workflow stage is a single-object addition here.
   aiWorkflow: [
     {
       id: 'problem-brief',
+      propKind: 'monitor',
       stage: 'Problem brief',
-      humanRole: 'TODO: What I do fully myself',
-      aiRole: 'TODO: What AI assists me with',
+      aiDoes: 'TODO: Describe what AI assists you with during the Problem brief stage.',
+      humanDecides: 'TODO: Describe what you decide yourself during the Problem brief stage.',
+      tools: ['TODO: Add AI tools used in this stage'],
+      isPlaceholder: true,
     },
     {
       id: 'secondary-research',
+      propKind: 'whiteboard',
       stage: 'Secondary research',
-      humanRole: 'TODO: What I do fully myself',
-      aiRole: 'TODO: What AI assists me with',
+      aiDoes: 'TODO: Describe what AI assists you with during Secondary research.',
+      humanDecides: 'TODO: Describe what you decide yourself during Secondary research.',
+      tools: ['TODO: Add AI tools used in this stage'],
+      isPlaceholder: true,
     },
     {
       id: 'primary-research',
+      propKind: 'notes',
       stage: 'Primary research',
-      humanRole: 'TODO: What I do fully myself',
-      aiRole: 'TODO: What AI assists me with',
+      aiDoes: 'TODO: Describe what AI assists you with during Primary research.',
+      humanDecides: 'TODO: Describe what you decide yourself during Primary research.',
+      tools: ['TODO: Add AI tools used in this stage'],
+      isPlaceholder: true,
     },
     {
       id: 'validation',
+      propKind: 'monitor',
       stage: 'Validation',
-      humanRole: 'TODO: What I do fully myself',
-      aiRole: 'TODO: What AI assists me with',
+      aiDoes: 'TODO: Describe what AI assists you with during Validation.',
+      humanDecides: 'TODO: Describe what you decide yourself during Validation.',
+      tools: ['TODO: Add AI tools used in this stage'],
+      isPlaceholder: true,
     },
     {
       id: 'design-exploration',
+      propKind: 'whiteboard',
       stage: 'Design Exploration',
-      humanRole: 'TODO: What I do fully myself',
-      aiRole: 'TODO: What AI assists me with',
+      aiDoes: 'TODO: Describe what AI assists you with during Design Exploration.',
+      humanDecides: 'TODO: Describe what you decide yourself during Design Exploration.',
+      tools: ['TODO: Add AI tools used in this stage'],
+      isPlaceholder: true,
     },
     {
       id: 'usability-testing',
+      propKind: 'notes',
       stage: 'Usability Testing',
-      humanRole: 'TODO: What I do fully myself',
-      aiRole: 'TODO: What AI assists me with',
+      aiDoes: 'TODO: Describe what AI assists you with during Usability Testing.',
+      humanDecides: 'TODO: Describe what you decide yourself during Usability Testing.',
+      tools: ['TODO: Add AI tools used in this stage'],
+      isPlaceholder: true,
     },
   ],
 };

@@ -6,17 +6,17 @@
 import { AssetLoader } from './assets/assetLoader';
 import { registerPlaceholderSprites } from './assets/placeholders';
 import { GAME, SceneId } from './constants';
-import { ProjectContent } from './content';
 import { InteriorScene } from './scenes/interiorScene';
 import { Scene, SceneContext, SceneEnterPayload } from './scenes/scene';
 import { TitleScene } from './scenes/titleScene';
 import { VillageScene } from './scenes/villageScene';
 import { InputSystem } from './systems/input';
 import { IrisTransition } from './systems/transition';
+import { PanelRequest } from './ui/panel';
 
 export interface GameCallbacks {
   readonly onSceneChange: (sceneId: SceneId) => void;
-  readonly onOpenProject: (project: ProjectContent) => void;
+  readonly onOpenPanel: (request: PanelRequest) => void;
 }
 
 export class Game {
@@ -49,7 +49,6 @@ export class Game {
     this.ctx = context;
     this.ctx.imageSmoothingEnabled = false;
 
-    // Register Stage 1 flat-colour placeholder sprites by key
     registerPlaceholderSprites(this.assets);
 
     const sceneContext: SceneContext = {
@@ -57,7 +56,7 @@ export class Game {
       input: this.input,
       transitionTo: (sceneId, payload, focusPos) =>
         this.transitionTo(sceneId, payload, focusPos),
-      openProjectPanel: (project) => this.callbacks.onOpenProject(project),
+      openPanel: (request) => this.callbacks.onOpenPanel(request),
     };
 
     const title = new TitleScene(sceneContext);
@@ -96,7 +95,7 @@ export class Game {
     window.removeEventListener('resize', this.handleResize);
   }
 
-  /** Pause/resume simulation & input (e.g., when a modal or Classic view is open). */
+  /** Pause/resume simulation & input (e.g., when a Panel or Classic view is open). */
   public setPaused(paused: boolean): void {
     this.paused = paused;
     this.input.setPaused(paused);

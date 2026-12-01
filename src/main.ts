@@ -1,19 +1,16 @@
 /**
  * Application Entrypoint.
  *
- * Wires together the Canvas Game, Minimal HUD, Accessible HTML Modal Overlays
- * (Project Detail & Controls Help), and the Classic Portfolio view toggle.
+ * Wires together the Canvas Game, Minimal HUD + Visited Tracker,
+ * Reusable Accessible Panel Overlay, and the Classic Portfolio view toggle.
  */
 
 import './ui/styles.css';
+import { CONTENT } from './content';
 import { Game } from './game';
 import { renderClassicPortfolio } from './ui/classicView';
 import { HudController } from './ui/hud';
-import { ModalManager } from './ui/modal';
-import {
-  buildControlsHelpElement,
-  buildProjectPanelElement,
-} from './ui/projectPanel';
+import { PanelManager } from './ui/panel';
 
 function requireElement<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -28,20 +25,24 @@ function bootstrap(): void {
   const canvas = requireElement<HTMLCanvasElement>('game-canvas');
   const classicRoot = requireElement<HTMLElement>('classic-root');
   const locationEl = requireElement<HTMLElement>('hud-location');
+  const visitedEl = requireElement<HTMLElement>('hud-visited');
   const helpBtn = requireElement<HTMLButtonElement>('btn-help');
   const classicToggleBtn = requireElement<HTMLButtonElement>('btn-classic-toggle');
-  const modalBackdrop = requireElement<HTMLElement>('modal-backdrop');
-  const modalDialog = requireElement<HTMLElement>('modal-dialog');
+  const contactToastEl = requireElement<HTMLElement>('hud-contact-toast');
+  const toastContactBtn = requireElement<HTMLButtonElement>('btn-toast-contact');
+  const toastDismissBtn = requireElement<HTMLButtonElement>('btn-toast-dismiss');
+  const panelBackdrop = requireElement<HTMLElement>('panel-backdrop');
+  const panelDialog = requireElement<HTMLElement>('panel-dialog');
 
   let isClassicMode = false;
 
   const syncPauseState = (): void => {
-    game.setPaused(isClassicMode || modal.isOpen());
+    game.setPaused(isClassicMode || panel.isOpen());
   };
 
-  const modal = new ModalManager(modalBackdrop, modalDialog, () => {
+  const panel = new PanelManager(panelBackdrop, panelDialog, () => {
     syncPauseState();
-    if (!modal.isOpen() && !isClassicMode) {
+    if (!panel.isOpen() && !isClassicMode) {
       canvas.focus();
     }
   });
@@ -49,7 +50,7 @@ function bootstrap(): void {
   const setClassicMode = (enabled: boolean): void => {
     isClassicMode = enabled;
     if (enabled) {
-      modal.close();
+      panel.close();
       renderClassicPortfolio(classicRoot, () => setClassicMode(false));
       gameShell.hidden = true;
       classicRoot.hidden = false;
@@ -63,28 +64,36 @@ function bootstrap(): void {
     syncPauseState();
   };
 
+  const contactSection =
+    CONTENT.about.sections.find((s) => s.contentKind === 'contact') ??
+    CONTENT.about.sections[0];
+
   const hud = new HudController(
-    { locationEl, helpBtn, classicToggleBtn },
     {
-      onOpenHelp: () => {
-        modal.open(buildControlsHelpElement(() => modal.close()));
-      },
-      onOpenClassic: () => {
-        setClassicMode(true);
+      locationEl,
+      visitedEl,
+      helpBtn,
+      classicToggleBtn,
+      contactToastEl,
+      toastContactBtn,
+      toastDismissBtn,
+    },
+    {
+      onOpenHelp: () => panel.open({ kind: 'controls' }),
+      onOpenClassic: () => setClassicMode(true),
+      onOpenContact: () => {
+        if (contactSection) {
+          panel.open({ kind: 'about', section: contactSection });
+        }
       },
     },
   );
 
   const game = new Game(canvas, {
-    onSceneChange: (sceneId) => {
-      hud.setScene(sceneId);
-    },
-    onOpenProject: (project) => {
-      modal.open(buildProjectPanelElement(project, () => modal.close()));
-    },
+    onSceneChange: (sceneId) => hud.setScene(sceneId),
+    onOpenPanel: (request) => panel.open(request),
   });
 
-  // Allow clicking the canvas to focus it for immediate keyboard input
   canvas.addEventListener('click', () => canvas.focus());
 
   game.start();

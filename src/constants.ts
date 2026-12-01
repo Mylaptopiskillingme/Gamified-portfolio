@@ -19,8 +19,7 @@ export const GAME = {
 } as const;
 
 /**
- * Stage 1 limited flat-colour palette.
- * Strictly 5 colours so placeholder shapes stay cohesive and readable.
+ * Core 5-colour base palette + 3 room accent colours introduced in Stage 2.
  */
 export const PALETTE = {
   INK: '#14121F',
@@ -28,6 +27,12 @@ export const PALETTE = {
   LAVENDER: '#B8B5E6',
   SAGE: '#8FBF8A',
   SAND: '#E8D8B0',
+  /** About Me room warm coral accent. */
+  CORAL: '#E8735A',
+  /** My Work gallery indigo accent. */
+  INDIGO: '#5B5BD6',
+  /** How I Use AI workshop mint accent. */
+  MINT: '#3FC1A5',
 } as const;
 
 export const PLAYER = {
@@ -103,24 +108,30 @@ export const VILLAGE = {
 } as const;
 
 export const INTERIOR = {
-  /** Interior room dimensions in tiles (16x10 = 256x160 px, centered inside 320x180 viewport). */
+  /** Default interior room dimensions in tiles (16x10 = 256x160 px). */
   COLS: 16,
   ROWS: 10,
-  /** Top wall thickness in tiles (2 tiles = 32px so framed pictures hang cleanly on the wall). */
+  /** Top wall thickness in tiles (2.5 tiles = 40px -> 3 tiles = 48px? Keep 2 tiles = 32px for cosy walls, 3 for gallery lighting). */
   WALL_TOP_TILES: 2,
+  /** Gallery north wall height in tiles (extra room for overhead lighting strip + frame + plaque). */
+  GALLERY_WALL_TOP_TILES: 3,
   /** Side & bottom wall thickness in tiles. */
   WALL_EDGE_TILES: 1,
   /** Framed project artwork sprite dimensions. */
-  FRAME_WIDTH: 26,
+  FRAME_WIDTH: 28,
   FRAME_HEIGHT: 20,
   /** Horizontal spacing between gallery frames on the back wall. */
-  FRAME_GAP: 22,
+  FRAME_GAP: 20,
   /** Door mat width/height in pixels. */
   MAT_WIDTH: 24,
   MAT_HEIGHT: 10,
+  /** Standard placeholder furniture prop dimensions. */
+  PROP_WIDTH: 28,
+  PROP_HEIGHT: 22,
 } as const;
 
 export type SceneId = 'title' | 'village' | 'about' | 'work' | 'ai';
+export type HouseSceneId = 'about' | 'work' | 'ai';
 
 export const SCENE_LABELS: Record<SceneId, string> = {
   title: 'Title',
@@ -128,6 +139,12 @@ export const SCENE_LABELS: Record<SceneId, string> = {
   about: 'About Me',
   work: 'My Work',
   ai: 'How I Use AI',
+};
+
+export const HOUSE_ACCENTS: Record<HouseSceneId, string> = {
+  about: PALETTE.CORAL,
+  work: PALETTE.INDIGO,
+  ai: PALETTE.MINT,
 };
 
 export type Direction = 'down' | 'up' | 'left' | 'right';

@@ -2,13 +2,13 @@
  * Scene Interface & Shared SceneContext.
  *
  * Every scene receives the same typed context (AssetLoader, InputSystem,
- * navigation & modal hooks) so scenes stay decoupled from DOM and loop plumbing.
+ * navigation & reusable Panel hooks) so scenes stay decoupled from DOM plumbing.
  */
 
 import { AssetLoader } from '../assets/assetLoader';
 import { Direction, SceneId } from '../constants';
-import { ProjectContent } from '../content';
 import { InputSystem } from '../systems/input';
+import { PanelRequest } from '../ui/panel';
 
 export interface SpawnPoint {
   readonly x: number;
@@ -30,8 +30,8 @@ export interface SceneContext {
     payload?: SceneEnterPayload,
     focusScreenPos?: { x: number; y: number },
   ): void;
-  /** Open the HTML project detail overlay modal. */
-  openProjectPanel(project: ProjectContent): void;
+  /** Open the reusable HTML overlay Panel for any room prop or project. */
+  openPanel(request: PanelRequest): void;
 }
 
 export interface Scene {

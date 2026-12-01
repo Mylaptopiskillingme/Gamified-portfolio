@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2314121F'/%3E%3Crect x='4' y='3' width='8' height='8' fill='%23FFFFFF'/%3E%3Crect x='5' y='6' width='2' height='2' fill='%2314121F'/%3E%3Crect x='9' y='6' width='2' height='2' fill='%2314121F'/%3E%3Crect x='5' y='11' width='6' height='3' fill='%23B8B5E6'/%3E%3C/svg%3E"
+    />
+    <title>Skandha Guhan — Portfolio</title>
+  </head>
+  <body>
+    <!-- Game Mode Container -->
+    <main id="game-shell" class="game-shell" aria-label="Interactive portfolio mini-game">
+      <canvas id="game-canvas" width="320" height="180" tabindex="0"></canvas>
+
+      <!-- Minimal HUD Overlay -->
+      <header id="hud" class="hud" aria-label="Game status and controls">
+        <div class="hud-left">
+          <span id="hud-location" class="hud-pill hud-location" aria-live="polite">Title</span>
+        </div>
+        <div class="hud-right">
+          <button
+            id="btn-help"
+            type="button"
+            class="hud-pill hud-btn"
+            aria-label="Show controls help"
+            title="Controls help (?)"
+          >
+            ?
+          </button>
+          <button
+            id="btn-classic-toggle"
+            type="button"
+            class="hud-pill hud-btn hud-btn-accent"
+          >
+            Skip to classic portfolio
+          </button>
+        </div>
+      </header>
+    </main>
+
+    <!-- Classic Portfolio View (hidden by default, rendered from content.ts) -->
+    <section
+      id="classic-root"
+      class="classic-root"
+      hidden
+      aria-label="Classic portfolio view"
+    ></section>
+
+    <!-- Accessible HTML Modal Overlay Root (Project details & Controls help) -->
+    <div
+      id="modal-backdrop"
+      class="modal-backdrop"
+      hidden
+      role="presentation"
+    >
+      <div
+        id="modal-dialog"
+        class="modal-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        tabindex="-1"
+      ></div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

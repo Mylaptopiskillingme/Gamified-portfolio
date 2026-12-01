@@ -63,24 +63,40 @@ export class IrisTransition {
     let radius = 0;
     if (this.phase === 'closing') {
       const t = Math.min(1, this.timer / TRANSITION.CLOSE_DURATION);
-      const eased = 1 - Math.pow(1 - t, 2);
+      // Deliberate cubic ease-in-out: smooth start, decisive snap shut
+      const eased =
+        t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       radius = TRANSITION.MAX_RADIUS * (1 - eased);
     } else if (this.phase === 'hold') {
       radius = 0;
     } else if (this.phase === 'opening') {
       const t = Math.min(1, this.timer / TRANSITION.OPEN_DURATION);
-      const eased = t * t;
+      // Deliberate cubic ease-out: crisp burst open with gentle settle
+      const eased = 1 - Math.pow(1 - t, 3);
       radius = TRANSITION.MAX_RADIUS * eased;
     }
+
+    const cx = Math.round(this.focusX);
+    const cy = Math.round(this.focusY);
+    const r = Math.floor(radius);
 
     ctx.save();
     ctx.fillStyle = PALETTE.INK;
     ctx.beginPath();
     ctx.rect(0, 0, GAME.WIDTH, GAME.HEIGHT);
-    if (radius > 0.5) {
-      ctx.arc(Math.round(this.focusX), Math.round(this.focusY), radius, 0, Math.PI * 2, true);
+    if (r > 0) {
+      ctx.arc(cx, cy, r, 0, Math.PI * 2, true);
     }
     ctx.fill('evenodd');
+
+    // Subtle crisp lavender iris rim while animating
+    if (r > 2 && r < TRANSITION.MAX_RADIUS - 2) {
+      ctx.strokeStyle = PALETTE.LAVENDER;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 1, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 }

@@ -5,6 +5,7 @@
  * a crisp "Press E" bubble eases in above the anchor with a gentle vertical bob.
  */
 
+import { drawPixelText, measurePixelText } from '../assets/pixelFont';
 import { INTERACT, PALETTE } from '../constants';
 
 export interface InteractableConfig {
@@ -69,49 +70,92 @@ export class Interactable {
   }
 
   public renderPrompt(ctx: CanvasRenderingContext2D): void {
-    if (this.visibility <= 0.01) return;
+    if (this.visibility < 0.2) return;
 
-    // Ease-out cubic for snappy pop-in
+    // Ease-out cubic for snappy pop-in without alpha blending
     const eased = 1 - Math.pow(1 - this.visibility, 3);
-    const riseOffset = (1 - eased) * 4;
-    const bobOffset = Math.sin(this.bobTimer) * INTERACT.PROMPT_BOB_AMPLITUDE * eased;
+    const riseOffset = Math.round((1 - eased) * 4);
+    const bobOffset = Math.round(
+      Math.sin(this.bobTimer) * INTERACT.PROMPT_BOB_AMPLITUDE * eased,
+    );
 
     const cx = Math.round(this.promptX);
-    const cy = Math.round(this.promptY - INTERACT.PROMPT_OFFSET_Y + riseOffset + bobOffset);
+    const cy = Math.round(
+      this.promptY - INTERACT.PROMPT_OFFSET_Y + riseOffset + bobOffset,
+    );
 
-    ctx.save();
-    ctx.globalAlpha = eased;
-    ctx.font = 'bold 6px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    const textW = Math.ceil(ctx.measureText(this.label).width);
-    const boxW = textW + 8;
-    const boxH = 11;
+    const isPressE = this.label.toUpperCase() === 'PRESS E';
+    const prefix = isPressE ? 'PRESS' : this.label;
+    const { width: prefixW } = measurePixelText(prefix, {
+      font: '4x5',
+      scale: 1,
+      spacing: 1,
+    });
+    const keycapW = isPressE ? 9 : 0;
+    const contentW = isPressE ? prefixW + 3 + keycapW : prefixW;
+    const boxW = contentW + 8;
+    const boxH = 13;
     const boxX = Math.round(cx - boxW / 2);
     const boxY = Math.round(cy - boxH / 2);
 
-    // Bubble border & background
+    // Rounded-corner pixel speech bubble outline (#14121F)
     ctx.fillStyle = PALETTE.INK;
-    ctx.fillRect(boxX - 1, boxY - 1, boxW + 2, boxH + 2);
-    ctx.fillStyle = PALETTE.WHITE;
-    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.fillRect(boxX, boxY - 1, boxW, boxH + 2);
+    ctx.fillRect(boxX - 1, boxY, boxW + 2, boxH);
 
-    // Lavender accent strip on top edge
-    ctx.fillStyle = PALETTE.LAVENDER;
-    ctx.fillRect(boxX, boxY, boxW, 2);
+    // Warm cream interior with crisp top-left highlight & bottom-right bevel
+    ctx.fillStyle = PALETTE.WARM_CREAM;
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.fillStyle = PALETTE.WHITE;
+    ctx.fillRect(boxX, boxY, boxW, 1);
+    ctx.fillRect(boxX, boxY, 1, boxH - 1);
+    ctx.fillStyle = PALETTE.WARM_WOOD;
+    ctx.fillRect(boxX + 1, boxY + boxH - 1, boxW - 1, 1);
+    ctx.fillRect(boxX + boxW - 1, boxY + 1, 1, boxH - 1);
 
     // Pointer tail
     ctx.fillStyle = PALETTE.INK;
     ctx.fillRect(cx - 2, boxY + boxH + 1, 4, 1);
     ctx.fillRect(cx - 1, boxY + boxH + 2, 2, 1);
-    ctx.fillStyle = PALETTE.WHITE;
+    ctx.fillStyle = PALETTE.WARM_CREAM;
     ctx.fillRect(cx - 1, boxY + boxH, 2, 1);
 
-    // Label text
-    ctx.fillStyle = PALETTE.INK;
-    ctx.fillText(this.label, cx, boxY + boxH / 2 + 1);
-    ctx.restore();
+    if (isPressE) {
+      const textX = boxX + 4;
+      drawPixelText(ctx, 'PRESS', textX, boxY + 4, {
+        color: PALETTE.INK,
+        font: '4x5',
+        scale: 1,
+        spacing: 1,
+      });
+
+      // Gold pixel keycap badge for [E]
+      const capX = textX + prefixW + 3;
+      const capY = boxY + 2;
+      ctx.fillStyle = PALETTE.INK;
+      ctx.fillRect(capX, capY, keycapW, 9);
+      ctx.fillStyle = PALETTE.HAIR_YELLOW;
+      ctx.fillRect(capX + 1, capY + 1, keycapW - 2, 7);
+      ctx.fillStyle = PALETTE.WHITE;
+      ctx.fillRect(capX + 1, capY + 1, keycapW - 2, 1);
+      ctx.fillStyle = PALETTE.HAIR_YELLOW_DARK;
+      ctx.fillRect(capX + 1, capY + 7, keycapW - 2, 1);
+      drawPixelText(ctx, 'E', capX + 5, capY + 2, {
+        color: PALETTE.INK,
+        font: '4x5',
+        scale: 1,
+        spacing: 1,
+        align: 'center',
+      });
+    } else {
+      drawPixelText(ctx, this.label, cx, boxY + 4, {
+        color: PALETTE.INK,
+        font: '4x5',
+        scale: 1,
+        spacing: 1,
+        align: 'center',
+      });
+    }
   }
 }
 

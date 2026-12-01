@@ -2,13 +2,37 @@
   --ink: #14121f;
   --white: #ffffff;
   --lavender: #b8b5e6;
+  --deep-lavender: #8c88c8;
   --sage: #8fbf8a;
+  --warm-cream: #f5ecd6;
   --sand: #e8d8b0;
+  --warm-wood: #c8ae7d;
+  --bark: #946f48;
+  --light-stone: #d2d1de;
+  --mid-stone: #a9a8b8;
+  --dark-stone: #717087;
+  --coral-light: #f49c84;
   --coral: #e8735a;
+  --indigo-light: #8888ee;
   --indigo: #5b5bd6;
+  --mint-light: #7ce0c8;
   --mint: #3fc1a5;
+  --hair-yellow: #f2c94c;
+  --hair-yellow-dark: #c9942a;
   --font-heading: 'Pixelify Sans', ui-monospace, 'Cascadia Mono', monospace;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 *,
@@ -82,18 +106,33 @@ body {
 
 .hud-pill {
   pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--font-heading);
   font-size: 14px;
   font-weight: 600;
   line-height: 1;
-  padding: 8px 12px;
+  padding: 6px 11px;
+  min-height: 32px;
   border: 2px solid var(--ink);
-  background: var(--white);
+  background: var(--warm-cream);
   color: var(--ink);
   box-shadow:
-    inset 2px 2px 0 rgba(255, 255, 255, 0.7),
-    inset -2px -2px 0 rgba(20, 18, 31, 0.14),
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--warm-wood),
     3px 3px 0 var(--ink);
+}
+
+.hud-icon {
+  display: block;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.hud-icon[hidden] {
+  display: none;
 }
 
 .hud-location {
@@ -101,13 +140,68 @@ body {
   letter-spacing: 0.02em;
 }
 
+.hud-location[data-scene='about'] {
+  background: var(--coral-light);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--coral),
+    3px 3px 0 var(--ink);
+}
+
+.hud-location[data-scene='work'] {
+  background: var(--lavender);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--deep-lavender),
+    3px 3px 0 var(--ink);
+}
+
+.hud-location[data-scene='ai'] {
+  background: var(--mint-light);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--mint),
+    3px 3px 0 var(--ink);
+}
+
+.hud-location[data-scene='petshop'] {
+  background: var(--hair-yellow);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--hair-yellow-dark),
+    3px 3px 0 var(--ink);
+}
+
+.hud-location[data-scene='farm'] {
+  background: var(--coral-light);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--coral),
+    3px 3px 0 var(--ink);
+}
+
 .hud-visited {
   background: var(--white);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--light-stone),
+    3px 3px 0 var(--ink);
   font-size: 13px;
 }
 
-.hud-visited[hidden] {
+.hud-visited[hidden],
+.hud-coins[hidden],
+#btn-mount-toggle[hidden] {
   display: none;
+}
+
+.hud-coins {
+  background: var(--hair-yellow);
+  color: var(--ink);
+  box-shadow:
+    inset 2px 2px 0 var(--warm-cream),
+    inset -2px -2px 0 var(--hair-yellow-dark),
+    3px 3px 0 var(--ink);
 }
 
 .hud-btn {
@@ -115,9 +209,38 @@ body {
   transition: transform 90ms ease, background-color 90ms ease;
 }
 
+.hud-btn-icon {
+  padding: 6px 8px;
+  background: var(--white);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--light-stone),
+    3px 3px 0 var(--ink);
+}
+
+.hud-btn-icon.is-muted {
+  background: var(--light-stone);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--mid-stone),
+    3px 3px 0 var(--ink);
+}
+
 .hud-btn:hover {
   background: var(--lavender);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--deep-lavender),
+    4px 4px 0 var(--ink);
   transform: translate(-1px, -1px);
+}
+
+.hud-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow:
+    inset 2px 2px 0 var(--deep-lavender),
+    inset -2px -2px 0 var(--white),
+    1px 1px 0 var(--ink);
 }
 
 .hud-btn:focus-visible {
@@ -127,10 +250,18 @@ body {
 
 .hud-btn-accent {
   background: var(--lavender);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--deep-lavender),
+    3px 3px 0 var(--ink);
 }
 
 .hud-btn-accent:hover {
   background: var(--sage);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--ink),
+    4px 4px 0 var(--ink);
 }
 
 /* Subtle All-Houses-Visited Toast */
@@ -217,12 +348,13 @@ body {
   width: min(680px, 100%);
   max-height: calc(100vh - 40px);
   overflow-y: auto;
-  background: var(--white);
+  background: var(--warm-cream);
   color: var(--ink);
   border: 2px solid var(--ink);
   box-shadow:
-    inset 2px 2px 0 rgba(255, 255, 255, 0.9),
-    inset -2px -2px 0 rgba(20, 18, 31, 0.16),
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--warm-wood),
+    0 0 0 2px var(--lavender),
     6px 6px 0 var(--panel-accent);
   padding: 24px;
   outline: none;
@@ -468,6 +600,63 @@ body {
   font-size: 12.5px;
   color: rgba(20, 18, 31, 0.78);
   text-align: center;
+}
+
+/* Pet Shop & Farm Preview */
+
+.shop-preview-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px;
+  background: #faf9f5;
+  border: 2px solid var(--ink);
+}
+
+.shop-preview-img {
+  width: 80px;
+  height: 72px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: var(--sand);
+  border: 2px solid var(--ink);
+  padding: 6px;
+  flex-shrink: 0;
+}
+
+.shop-preview-mount {
+  width: 112px;
+  height: 96px;
+}
+
+.shop-preview-info {
+  display: grid;
+  gap: 8px;
+}
+
+.shop-wallet {
+  display: inline-block;
+  width: fit-content;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 10px;
+  background: #f2c94c;
+  border: 2px solid var(--ink);
+}
+
+.shop-error {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b84b39;
+}
+
+.btn-primary:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none;
 }
 
 /* TODO Highlighting */

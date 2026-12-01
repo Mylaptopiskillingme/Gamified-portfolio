@@ -1,15 +1,16 @@
 /**
  * Core Game Host — Fixed-Timestep 60fps Loop, Integer Canvas Scaling,
- * Scene Registry, and Iris-Wipe Transition Coordinator.
+ * Sprite-Sheet Boot Loader, Scene Registry, and Iris-Wipe Transition Coordinator.
  */
 
 import { AssetLoader } from './assets/assetLoader';
-import { registerPlaceholderSprites } from './assets/placeholders';
-import { GAME, SceneId } from './constants';
+import { loadGameSpriteSheets } from './assets/spriteSheets';
+import { GAME, HairVariant, PALETTE, SceneId } from './constants';
 import { InteriorScene } from './scenes/interiorScene';
 import { Scene, SceneContext, SceneEnterPayload } from './scenes/scene';
 import { TitleScene } from './scenes/titleScene';
 import { VillageScene } from './scenes/villageScene';
+import { CompanionStore } from './systems/companions';
 import { InputSystem } from './systems/input';
 import { IrisTransition } from './systems/transition';
 import { PanelRequest } from './ui/panel';
@@ -24,11 +25,15 @@ export class Game {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly assets = new AssetLoader();
   private readonly input = new InputSystem();
+  private readonly companions = new CompanionStore();
   private readonly transition = new IrisTransition();
   private readonly scenes = new Map<SceneId, Scene>();
   private readonly callbacks: GameCallbacks;
 
+  private readonly titleScene: TitleScene;
+  private readonly vignetteCanvas: HTMLCanvasElement;
   private activeScene: Scene;
+  private hairVariant: HairVariant = 'none';
   private rafId: number | null = null;
   private lastTimestamp = 0;
   private accumulator = 0;
@@ -36,6 +41,18 @@ export class Game {
 
   private readonly handleResize = (): void => {
     this.resizeCanvasInteger();
+  };
+
+  private readonly handleCanvasClick = (event: MouseEvent): void => {
+    if (this.paused || this.transition.isActive()) return;
+    if (this.activeScene !== this.titleScene) return;
+
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const logicalX = ((event.clientX - rect.left) / rect.width) * GAME.WIDTH;
+    const logicalY = ((event.clientY - rect.top) / rect.height) * GAME.HEIGHT;
+    this.titleScene.handleCanvasClick(logicalX, logicalY);
   };
 
   constructor(canvas: HTMLCanvasElement, callbacks: GameCallbacks) {
@@ -48,36 +65,66 @@ export class Game {
     }
     this.ctx = context;
     this.ctx.imageSmoothingEnabled = false;
-
-    registerPlaceholderSprites(this.assets);
+    this.vignetteCanvas = this.buildPixelVignette();
 
     const sceneContext: SceneContext = {
       assets: this.assets,
       input: this.input,
+      companions: this.companions,
       transitionTo: (sceneId, payload, focusPos) =>
         this.transitionTo(sceneId, payload, focusPos),
       openPanel: (request) => this.callbacks.onOpenPanel(request),
+      getHairVariant: () => this.hairVariant,
+      setHairVariant: (variant) => {
+        this.hairVariant = variant;
+      },
     };
 
-    const title = new TitleScene(sceneContext);
+    this.titleScene = new TitleScene(sceneContext);
     const village = new VillageScene(sceneContext);
     const about = new InteriorScene(sceneContext, 'about');
     const work = new InteriorScene(sceneContext, 'work');
     const ai = new InteriorScene(sceneContext, 'ai');
+    const petshop = new InteriorScene(sceneContext, 'petshop');
+    const farm = new InteriorScene(sceneContext, 'farm');
 
-    this.scenes.set('title', title);
+    this.scenes.set('title', this.titleScene);
     this.scenes.set('village', village);
     this.scenes.set('about', about);
     this.scenes.set('work', work);
     this.scenes.set('ai', ai);
+    this.scenes.set('petshop', petshop);
+    this.scenes.set('farm', farm);
 
-    this.activeScene = title;
+    this.activeScene = this.titleScene;
   }
 
-  public start(): void {
+  public getAssets(): AssetLoader {
+    return this.assets;
+  }
+
+  public getCompanions(): CompanionStore {
+    return this.companions;
+  }
+
+  public async start(): Promise<void> {
+    await loadGameSpriteSheets(this.assets);
+
     this.input.attach();
     window.addEventListener('resize', this.handleResize);
+    this.canvas.addEventListener('click', this.handleCanvasClick);
     this.resizeCanvasInteger();
+
+    // Dev-only QA hook: http://localhost:5173/?scene=about|work|ai|petshop|farm|village
+    if (import.meta.env.DEV) {
+      const requested = new URLSearchParams(window.location.search).get('scene');
+      const debugScene = requested
+        ? this.scenes.get(requested as SceneId)
+        : undefined;
+      if (debugScene) {
+        this.activeScene = debugScene;
+      }
+    }
 
     this.activeScene.onEnter();
     this.callbacks.onSceneChange(this.activeScene.id);
@@ -93,6 +140,7 @@ export class Game {
     }
     this.input.detach();
     window.removeEventListener('resize', this.handleResize);
+    this.canvas.removeEventListener('click', this.handleCanvasClick);
   }
 
   /** Pause/resume simulation & input (e.g., when a Panel or Classic view is open). */
@@ -174,6 +222,51 @@ export class Game {
   private render(): void {
     this.ctx.imageSmoothingEnabled = false;
     this.activeScene.render(this.ctx);
+    if (this.activeScene.id !== 'title') {
+      this.ctx.drawImage(this.vignetteCanvas, 0, 0);
+    }
     this.transition.render(this.ctx);
+  }
+
+  /**
+   * Pre-rendered pixel-dithered corner vignette & top-left highlight rim.
+   * Uses strictly Art Bible palette pixels (zero blur, zero off-palette blending).
+   */
+  private buildPixelVignette(): HTMLCanvasElement {
+    const c = document.createElement('canvas');
+    c.width = GAME.WIDTH;
+    c.height = GAME.HEIGHT;
+    const vctx = c.getContext('2d');
+    if (!vctx) return c;
+
+    // 4x4 Bayer ordered-dither matrix for soft, strictly on-palette corner falloff
+    const bayer = [
+      [0, 8, 2, 10],
+      [12, 4, 14, 6],
+      [3, 11, 1, 9],
+      [15, 7, 13, 5],
+    ];
+
+    const cx = GAME.WIDTH / 2;
+    const cy = GAME.HEIGHT / 2;
+    vctx.fillStyle = PALETTE.INK;
+
+    for (let y = 0; y < GAME.HEIGHT; y++) {
+      for (let x = 0; x < GAME.WIDTH; x++) {
+        const nx = (x - cx) / cx;
+        const ny = (y - cy) / cy;
+        const dist = Math.sqrt(nx * nx + ny * ny);
+        // Subtle ordered-dither vignette only at the outermost viewport corners
+        if (dist > 1.24) {
+          const strength = Math.min(1, (dist - 1.24) / 0.24);
+          const threshold = (bayer[y & 3][x & 3] + 0.5) / 16;
+          if (strength * 0.28 > threshold) {
+            vctx.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+    }
+
+    return c;
   }
 }

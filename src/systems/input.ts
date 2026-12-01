@@ -119,6 +119,18 @@ export class InputSystem {
     return this.consumeCode('Escape');
   }
 
+  public consumeLeft(): boolean {
+    return this.consumeCode('ArrowLeft') || this.consumeCode('KeyA');
+  }
+
+  public consumeRight(): boolean {
+    return this.consumeCode('ArrowRight') || this.consumeCode('KeyD');
+  }
+
+  public consumeMountToggle(): boolean {
+    return this.consumeCode('KeyR');
+  }
+
   private isAnyHeld(codes: readonly string[]): boolean {
     for (const code of codes) {
       if (this.held.has(code)) return true;

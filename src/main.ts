@@ -1,8 +1,9 @@
 /**
  * Application Entrypoint.
  *
- * Wires together the Canvas Game, Minimal HUD + Visited Tracker,
- * Reusable Accessible Panel Overlay, and the Classic Portfolio view toggle.
+ * Wires together the Canvas Game, Minimal HUD + Visited Tracker + Coins,
+ * Reusable Accessible Panel Overlay (including Pet Shop & Farm shops),
+ * and the Classic Portfolio view toggle.
  */
 
 import './ui/styles.css';
@@ -20,12 +21,15 @@ function requireElement<T extends HTMLElement>(id: string): T {
   return el as T;
 }
 
-function bootstrap(): void {
+async function bootstrap(): Promise<void> {
   const gameShell = requireElement<HTMLElement>('game-shell');
   const canvas = requireElement<HTMLCanvasElement>('game-canvas');
   const classicRoot = requireElement<HTMLElement>('classic-root');
   const locationEl = requireElement<HTMLElement>('hud-location');
   const visitedEl = requireElement<HTMLElement>('hud-visited');
+  const coinsEl = requireElement<HTMLElement>('hud-coins');
+  const mountToggleBtn = requireElement<HTMLButtonElement>('btn-mount-toggle');
+  const muteBtn = requireElement<HTMLButtonElement>('btn-mute');
   const helpBtn = requireElement<HTMLButtonElement>('btn-help');
   const classicToggleBtn = requireElement<HTMLButtonElement>('btn-classic-toggle');
   const contactToastEl = requireElement<HTMLElement>('hud-contact-toast');
@@ -36,16 +40,27 @@ function bootstrap(): void {
 
   let isClassicMode = false;
 
+  const game = new Game(canvas, {
+    onSceneChange: (sceneId) => hud.setScene(sceneId),
+    onOpenPanel: (request) => panel.open(request),
+  });
+
   const syncPauseState = (): void => {
     game.setPaused(isClassicMode || panel.isOpen());
   };
 
-  const panel = new PanelManager(panelBackdrop, panelDialog, () => {
-    syncPauseState();
-    if (!panel.isOpen() && !isClassicMode) {
-      canvas.focus();
-    }
-  });
+  const panel = new PanelManager(
+    panelBackdrop,
+    panelDialog,
+    game.getAssets(),
+    game.getCompanions(),
+    () => {
+      syncPauseState();
+      if (!panel.isOpen() && !isClassicMode) {
+        canvas.focus();
+      }
+    },
+  );
 
   const setClassicMode = (enabled: boolean): void => {
     isClassicMode = enabled;
@@ -72,12 +87,16 @@ function bootstrap(): void {
     {
       locationEl,
       visitedEl,
+      coinsEl,
+      mountToggleBtn,
+      muteBtn,
       helpBtn,
       classicToggleBtn,
       contactToastEl,
       toastContactBtn,
       toastDismissBtn,
     },
+    game.getCompanions(),
     {
       onOpenHelp: () => panel.open({ kind: 'controls' }),
       onOpenClassic: () => setClassicMode(true),
@@ -89,15 +108,11 @@ function bootstrap(): void {
     },
   );
 
-  const game = new Game(canvas, {
-    onSceneChange: (sceneId) => hud.setScene(sceneId),
-    onOpenPanel: (request) => panel.open(request),
-  });
-
   canvas.addEventListener('click', () => canvas.focus());
 
-  game.start();
+  await game.start();
+  hud.bindIcons(game.getAssets());
   canvas.focus();
 }
 
-bootstrap();
+void bootstrap();

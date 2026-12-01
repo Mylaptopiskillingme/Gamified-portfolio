@@ -2,11 +2,12 @@
  * Scene Interface & Shared SceneContext.
  *
  * Every scene receives the same typed context (AssetLoader, InputSystem,
- * navigation & reusable Panel hooks) so scenes stay decoupled from DOM plumbing.
+ * CompanionStore, navigation & reusable Panel hooks).
  */
 
 import { AssetLoader } from '../assets/assetLoader';
-import { Direction, SceneId } from '../constants';
+import { Direction, HairVariant, SceneId } from '../constants';
+import { CompanionStore } from '../systems/companions';
 import { InputSystem } from '../systems/input';
 import { PanelRequest } from '../ui/panel';
 
@@ -24,14 +25,17 @@ export interface SceneEnterPayload {
 export interface SceneContext {
   readonly assets: AssetLoader;
   readonly input: InputSystem;
+  readonly companions: CompanionStore;
   /** Transition to another scene using an iris wipe focused at (focusX, focusY) in screen space. */
   transitionTo(
     sceneId: SceneId,
     payload?: SceneEnterPayload,
     focusScreenPos?: { x: number; y: number },
   ): void;
-  /** Open the reusable HTML overlay Panel for any room prop or project. */
+  /** Open the reusable HTML overlay Panel for any room prop, project, or shop item. */
   openPanel(request: PanelRequest): void;
+  getHairVariant(): HairVariant;
+  setHairVariant(variant: HairVariant): void;
 }
 
 export interface Scene {

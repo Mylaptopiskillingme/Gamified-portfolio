@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "generate:sprites": "node scripts/generate-sprites.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.2",

@@ -1,14 +1,15 @@
 /**
- * Interior Room Scene — Content-Complete Rooms for:
+ * Interior Room Scene — Content-Complete Rooms + Pet Shop & Farm:
  * - "About Me" (`about`, Coral #E8735A): Bookshelf, Desk, Framed Photo, Plant, Noticeboard
  * - "My Work" (`work`, Indigo #5B5BD6): Curated gallery adapting cleanly for 2..8 projects
  * - "How I Use AI" (`ai`, Mint #3FC1A5): Workshop props mapped 1:1 to `CONTENT.aiWorkflow[]`
+ * - "Pet Shop" (`petshop`, Yellow #F2C94C): Adopt any of the 6 pixel dogs to follow you everywhere
+ * - "The Farm" (`farm`, Red #D94A4A): Buy any of the 6 farm mounts to ride around the village
  *
- * All props/frames are generated from `src/content.ts`, show "Press E" bubbles,
- * mark themselves with a visited tick (`✓`) once inspected, and open the reusable Panel.
- * Walking onto the door mat or pressing Esc returns to the village in front of the house.
+ * Your equipped pixel pet follows you inside every room.
  */
 
+import { drawPixelText, measurePixelText } from '../assets/pixelFont';
 import {
   GAME,
   HouseSceneId,
@@ -21,9 +22,11 @@ import {
   findActiveInteractable,
   Interactable,
 } from '../entities/interactable';
+import { PetFollower } from '../entities/petFollower';
 import { Player } from '../entities/player';
 import { Camera } from '../systems/camera';
 import { Rect, rectsOverlap, WorldBounds } from '../systems/collision';
+import { MOUNT_CATALOG, MountId, PET_CATALOG, PetId } from '../systems/companions';
 import { Scene, SceneContext, SceneEnterPayload, SpawnPoint } from './scene';
 
 interface RoomPropPlacement {
@@ -36,6 +39,17 @@ interface RoomPropPlacement {
   readonly label: string;
   readonly solid: Rect | null;
   readonly isGalleryFrame?: boolean;
+  readonly thumb?: number;
+  readonly petId?: PetId;
+  readonly mountId?: MountId;
+}
+
+interface DecorPlacement {
+  readonly key: string;
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
 }
 
 export class InteriorScene implements Scene {
@@ -43,6 +57,14 @@ export class InteriorScene implements Scene {
   private readonly ctx: SceneContext;
   private readonly camera = new Camera();
   private readonly player: Player;
+  private readonly petFollower = new PetFollower();
+
+  /** Flat decor drawn on the wall (windows, pegboards). */
+  private readonly wallDecor: DecorPlacement[] = [];
+  /** Flat decor drawn on the floor under everything (rugs). */
+  private readonly floorDecor: DecorPlacement[] = [];
+  /** Y-sorted non-interactive decor (benches, crates, small plants). */
+  private readonly standingDecor: DecorPlacement[] = [];
 
   private readonly cols: number;
   private readonly rows: number;
@@ -61,12 +83,12 @@ export class InteriorScene implements Scene {
   private activeInteractable: Interactable | null = null;
   private exitTriggered = false;
   private canTriggerMatExit = false;
+  private elapsed = 0;
 
   constructor(ctx: SceneContext, id: HouseSceneId) {
     this.ctx = ctx;
     this.id = id;
 
-    // Room dimensions adapt to room type & content count (e.g., 2..8 projects in My Work)
     if (id === 'work') {
       const count = Math.max(2, Math.min(8, CONTENT.projects.length));
       const neededWidth =
@@ -76,11 +98,9 @@ export class InteriorScene implements Scene {
       this.cols = Math.max(INTERIOR.COLS, Math.ceil(neededWidth / GAME.TILE_SIZE));
       this.rows = INTERIOR.ROWS;
       this.wallTopTiles = INTERIOR.GALLERY_WALL_TOP_TILES;
-    } else if (id === 'ai') {
-      const stagesPerRow = Math.max(3, Math.ceil(CONTENT.aiWorkflow.length / 2));
-      const neededCols = stagesPerRow * 4 + 6;
-      this.cols = Math.max(18, neededCols);
-      this.rows = 11;
+    } else if (id === 'ai' || id === 'petshop' || id === 'farm') {
+      this.cols = 20;
+      this.rows = 12;
       this.wallTopTiles = INTERIOR.WALL_TOP_TILES;
     } else {
       this.cols = INTERIOR.COLS;
@@ -118,8 +138,52 @@ export class InteriorScene implements Scene {
       this.buildAboutRoom();
     } else if (id === 'work') {
       this.buildWorkGallery();
-    } else {
+    } else if (id === 'ai') {
       this.buildAiWorkshop();
+    } else if (id === 'petshop') {
+      this.buildPetShop();
+    } else {
+      this.buildFarmBarn();
+    }
+    this.buildDecor();
+  }
+
+  /** Non-interactive set dressing: rugs, windows, benches, crates, pegboards, small plants. */
+  private buildDecor(): void {
+    const minX = this.bounds.minX;
+    const maxX = this.bounds.maxX;
+    const maxY = this.bounds.maxY;
+    const standing = (
+      key: string,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      solid: boolean,
+    ): void => {
+      this.standingDecor.push({ key, x, y, w, h });
+      if (solid) {
+        this.solids.push({ x: x + 2, y: y + Math.round(h * 0.45), w: w - 4, h: Math.round(h * 0.55) });
+      }
+    };
+
+    if (this.id === 'about') {
+      this.floorDecor.push({ key: 'interior.rug.about', x: 100, y: 78, w: 56, h: 36 });
+      this.wallDecor.push({ key: 'interior.window', x: 72, y: 5, w: 24, h: 20 });
+      this.wallDecor.push({ key: 'interior.window', x: 160, y: 5, w: 24, h: 20 });
+      standing('interior.plantsmall', minX + 2, maxY - 20, 14, 18, true);
+      standing('interior.plantsmall', maxX - 16, maxY - 20, 14, 18, true);
+    } else if (this.id === 'work') {
+      const benches = Math.max(1, Math.floor(this.roomWidth / 160));
+      for (let i = 0; i < benches; i++) {
+        const cx = Math.round((this.roomWidth * (i + 1)) / (benches + 1));
+        standing('interior.bench', cx - 16, 88, 32, 16, true);
+      }
+    } else if (this.id === 'ai') {
+      this.wallDecor.push({ key: 'interior.pegboard', x: Math.round(this.roomWidth * 0.2) - 16, y: 6, w: 32, h: 16 });
+      this.wallDecor.push({ key: 'interior.pegboard', x: Math.round(this.roomWidth * 0.8) - 16, y: 6, w: 32, h: 16 });
+      standing('interior.crate', minX + 2, maxY - 20, 20, 18, true);
+      standing('interior.crate', maxX - 22, maxY - 20, 20, 18, true);
     }
   }
 
@@ -137,6 +201,10 @@ export class InteriorScene implements Scene {
 
     const center = this.player.getCenter();
     this.camera.snapTo(center.x, center.y);
+
+    // Sync following pet inside the room
+    this.petFollower.setPetId(this.ctx.companions.getEquippedPet());
+    this.petFollower.resetNear(center.x, this.player.getSortY());
   }
 
   public onExit(): void {
@@ -154,8 +222,8 @@ export class InteriorScene implements Scene {
 
   public update(dt: number): void {
     if (this.exitTriggered) return;
+    this.elapsed += dt;
 
-    // Esc exits the room (Panel captures Esc first when open)
     if (this.ctx.input.consumeEscape()) {
       this.triggerExit();
       return;
@@ -167,7 +235,17 @@ export class InteriorScene implements Scene {
     const center = this.player.getCenter();
     this.camera.follow(center.x, center.y, dt);
 
-    // Door mat exit check (require at least one frame off-mat before arming)
+    // Update equipped pet follower inside room with physics & prop collision
+    this.petFollower.setPetId(this.ctx.companions.getEquippedPet());
+    this.petFollower.update(
+      dt,
+      center.x,
+      this.player.getSortY(),
+      this.player.facing,
+      this.solids,
+      this.bounds,
+    );
+
     const onMat = rectsOverlap(this.player.getHitbox(), this.doorMatRect);
     if (!onMat) {
       this.canTriggerMatExit = true;
@@ -199,10 +277,7 @@ export class InteriorScene implements Scene {
     ctx.save();
     ctx.translate(-cam.x, -cam.y);
 
-    // 1. Room walls & floor
-    const wallKey = `tile.interior.wall.${this.id}`;
-    const floorKey = `tile.interior.floor.${this.id}`;
-
+    // 1. Room walls & floor (wallbase = baseboard row, floortop = soft wall shadow row)
     for (let row = 0; row < this.rows; row++) {
       for (let col = 0; col < this.cols; col++) {
         const isWall =
@@ -210,9 +285,15 @@ export class InteriorScene implements Scene {
           row >= this.rows - INTERIOR.WALL_EDGE_TILES ||
           col < INTERIOR.WALL_EDGE_TILES ||
           col >= this.cols - INTERIOR.WALL_EDGE_TILES;
+        let kind: string;
+        if (isWall) {
+          kind = row === this.wallTopTiles - 1 ? 'wallbase' : 'wall';
+        } else {
+          kind = row === this.wallTopTiles ? 'floortop' : 'floor';
+        }
         this.ctx.assets.draw(
           ctx,
-          isWall ? wallKey : floorKey,
+          `tile.interior.${kind}.${this.id}`,
           col * GAME.TILE_SIZE,
           row * GAME.TILE_SIZE,
         );
@@ -229,6 +310,14 @@ export class InteriorScene implements Scene {
       this.bounds.maxY - this.bounds.minY + 2,
     );
 
+    // 1b. Wall decor + floor rug (flat under everything)
+    for (const d of this.wallDecor) {
+      this.ctx.assets.draw(ctx, d.key, d.x, d.y);
+    }
+    for (const d of this.floorDecor) {
+      this.ctx.assets.draw(ctx, d.key, d.x, d.y);
+    }
+
     // 2. Exit door mat
     this.ctx.assets.draw(
       ctx,
@@ -237,19 +326,24 @@ export class InteriorScene implements Scene {
       this.doorMatRect.y,
     );
 
-    ctx.save();
-    ctx.font = 'bold 6px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    const exitCx = Math.round(this.doorMatRect.x + this.doorMatRect.w / 2);
+    const exitW = measurePixelText('EXIT', { font: '4x5', scale: 1, spacing: 1 }).width;
     ctx.fillStyle = PALETTE.INK;
-    ctx.fillText(
-      'EXIT',
-      Math.round(this.doorMatRect.x + this.doorMatRect.w / 2),
-      this.bounds.maxY + 8,
+    ctx.fillRect(
+      Math.round(exitCx - exitW / 2) - 3,
+      this.bounds.maxY + 2,
+      exitW + 6,
+      9,
     );
-    ctx.restore();
+    drawPixelText(ctx, 'EXIT', exitCx, this.bounds.maxY + 4, {
+      color: PALETTE.WHITE,
+      font: '4x5',
+      scale: 1,
+      spacing: 1,
+      align: 'center',
+    });
 
-    // 3. Wall-mounted gallery frames (drawn behind player)
+    // 3. Wall-mounted gallery frames
     const floorProps: RoomPropPlacement[] = [];
     for (const prop of this.props) {
       if (prop.isGalleryFrame) {
@@ -259,18 +353,30 @@ export class InteriorScene implements Scene {
       }
     }
 
-    // 4. Y-sorted floor props + player
+    // 4. Y-sorted floor props + decor + following pet + player
     type DrawItem = { sortY: number; draw: () => void };
     const drawList: DrawItem[] = [
       {
         sortY: this.player.getSortY(),
-        draw: () => this.player.render(ctx, this.ctx.assets),
+        draw: () =>
+          this.player.render(ctx, this.ctx.assets, this.ctx.getHairVariant()),
       },
       ...floorProps.map((prop) => ({
         sortY: prop.y + prop.height,
         draw: () => this.renderFloorProp(ctx, prop),
       })),
+      ...this.standingDecor.map((d) => ({
+        sortY: d.y + d.h,
+        draw: () => this.ctx.assets.draw(ctx, d.key, d.x, d.y),
+      })),
     ];
+
+    if (this.ctx.companions.getEquippedPet()) {
+      drawList.push({
+        sortY: this.petFollower.getSortY(),
+        draw: () => this.petFollower.render(ctx, this.ctx.assets),
+      });
+    }
 
     drawList.sort((a, b) => a.sortY - b.sortY);
     for (const item of drawList) {
@@ -289,26 +395,20 @@ export class InteriorScene implements Scene {
     ctx: CanvasRenderingContext2D,
     prop: RoomPropPlacement,
   ): void {
-    // Subtle overhead gallery light beam
-    ctx.save();
-    ctx.fillStyle = PALETTE.WHITE;
-    ctx.globalAlpha = 0.16;
-    ctx.beginPath();
-    ctx.moveTo(prop.x + 4, prop.y - 6);
-    ctx.lineTo(prop.x + prop.width - 4, prop.y - 6);
-    ctx.lineTo(prop.x + prop.width + 2, prop.y + prop.height + 10);
-    ctx.lineTo(prop.x - 2, prop.y + prop.height + 10);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-
-    // Overhead lighting strip
+    // Soft spotlight cone (dithered, palette-only) + lighting strip above the frame
+    this.ctx.assets.draw(ctx, 'interior.cone', prop.x - 4, prop.y - 4);
     this.ctx.assets.draw(ctx, 'interior.lightstrip', prop.x + 2, prop.y - 8);
-
-    // Framed picture
     this.ctx.assets.draw(ctx, prop.spriteKey, prop.x, prop.y);
+    this.ctx.assets.draw(
+      ctx,
+      `interior.thumb.${(prop.thumb ?? 0) % 4}`,
+      prop.x + 4,
+      prop.y + 4,
+    );
+    if (this.activeInteractable?.id === prop.id) {
+      this.drawHighlight(ctx, prop.spriteKey, prop.x, prop.y);
+    }
 
-    // Curated white plaque underneath frame (clear of floor border)
     this.drawPropPlaque(
       ctx,
       Math.round(prop.x + prop.width / 2),
@@ -321,20 +421,84 @@ export class InteriorScene implements Scene {
     }
   }
 
+  /** Pulsing 1px silhouette outline (white <-> accent light) on the interactive prop the player is near. */
+  private drawHighlight(
+    ctx: CanvasRenderingContext2D,
+    spriteKey: string,
+    x: number,
+    y: number,
+  ): void {
+    const pulse = Math.floor(this.elapsed * 4) % 2 === 0;
+    this.ctx.assets.drawOutline(
+      ctx,
+      spriteKey,
+      x,
+      y,
+      pulse ? PALETTE.WHITE : PALETTE.HAIR_YELLOW,
+    );
+  }
+
   private renderFloorProp(
     ctx: CanvasRenderingContext2D,
     prop: RoomPropPlacement,
   ): void {
-    this.ctx.assets.draw(ctx, prop.spriteKey, prop.x, prop.y);
+    const animFrame = Math.floor(this.elapsed * 3.2) % 2;
+    const isNear = this.activeInteractable?.id === prop.id;
+
+    if (isNear) {
+      this.drawHighlight(ctx, prop.spriteKey, prop.x, prop.y);
+    }
+    const spriteKey =
+      prop.spriteKey === 'prop.monitor' && Math.floor(this.elapsed * 2) % 2 === 1
+        ? 'prop.monitor.1'
+        : prop.spriteKey;
+    this.ctx.assets.draw(ctx, spriteKey, prop.x, prop.y);
+
+    let plaqueLabel = prop.label;
+    let isChecked = this.visitedIds.has(prop.id);
+
+    if (prop.petId) {
+      const petId = prop.petId;
+      this.ctx.assets.draw(
+        ctx,
+        `pet.${petId}.right.${animFrame}`,
+        prop.x + 2,
+        prop.y - 6,
+      );
+      const owned = this.ctx.companions.isPetOwned(petId);
+      const active = this.ctx.companions.getEquippedPet() === petId;
+      isChecked = owned;
+      if (active) {
+        plaqueLabel = 'FOLLOWING';
+      } else if (owned) {
+        plaqueLabel = 'OWNED';
+      }
+    } else if (prop.mountId) {
+      const mountId = prop.mountId;
+      this.ctx.assets.draw(
+        ctx,
+        `mount.${mountId}.right.${animFrame}`,
+        prop.x - 2,
+        prop.y - 14,
+      );
+      const owned = this.ctx.companions.isMountOwned(mountId);
+      const active = this.ctx.companions.getEquippedMount() === mountId;
+      isChecked = owned;
+      if (active) {
+        plaqueLabel = 'EQUIPPED';
+      } else if (owned) {
+        plaqueLabel = 'OWNED';
+      }
+    }
 
     this.drawPropPlaque(
       ctx,
       Math.round(prop.x + prop.width / 2),
       prop.y + prop.height + 5,
-      prop.label,
+      plaqueLabel,
     );
 
-    if (this.visitedIds.has(prop.id)) {
+    if (isChecked) {
       this.ctx.assets.draw(ctx, 'ui.visitedTick', prop.x + prop.width - 6, prop.y - 3);
     }
   }
@@ -345,23 +509,36 @@ export class InteriorScene implements Scene {
     centerY: number,
     text: string,
   ): void {
-    ctx.save();
-    ctx.font = 'bold 5px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    const label = text.length > 13 ? `${text.slice(0, 11)}..` : text;
-    const w = Math.ceil(ctx.measureText(label).width) + 6;
+    const label = text.length > 12 ? `${text.slice(0, 10)}..` : text;
+    const { width: textW } = measurePixelText(label, {
+      font: '4x5',
+      scale: 1,
+      spacing: 1,
+    });
+    const w = textW + 6;
+    const h = 9;
     const x = Math.round(centerX - w / 2);
     const y = Math.round(centerY - 4);
 
+    // Brass-style plaque: ink outline, cream face, wood shade underline, corner screws
     ctx.fillStyle = PALETTE.INK;
-    ctx.fillRect(x - 1, y - 1, w + 2, 9);
+    ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = PALETTE.WARM_CREAM;
+    ctx.fillRect(x, y, w, h);
     ctx.fillStyle = PALETTE.WHITE;
-    ctx.fillRect(x, y, w, 7);
-    ctx.fillStyle = PALETTE.INK;
-    ctx.fillText(label, centerX, y + 4);
-    ctx.restore();
+    ctx.fillRect(x, y, w, 1);
+    ctx.fillStyle = PALETTE.WARM_WOOD;
+    ctx.fillRect(x, y + h - 1, w, 1);
+    ctx.fillStyle = PALETTE.MID_STONE;
+    ctx.fillRect(x + 1, y + 1, 1, 1);
+    ctx.fillRect(x + w - 2, y + 1, 1, 1);
+    drawPixelText(ctx, label, centerX, y + 2, {
+      color: PALETTE.INK,
+      font: '4x5',
+      scale: 1,
+      spacing: 1,
+      align: 'center',
+    });
   }
 
   private triggerExit(): void {
@@ -373,11 +550,10 @@ export class InteriorScene implements Scene {
     );
   }
 
-  /* --- Room Builders (All Driven by CONTENT) --- */
+  /* --- Room Builders --- */
 
   private buildAboutRoom(): void {
     const sections = CONTENT.about.sections;
-    // Curated cozy slots (north wall row + left/right floor bays; extra items auto-flow)
     const presetSlots: readonly { x: number; y: number }[] = [
       { x: 34, y: 36 },
       { x: 34, y: 88 },
@@ -425,6 +601,7 @@ export class InteriorScene implements Scene {
           label: 'Press E',
           onInteract: () => {
             this.visitedIds.add(section.id);
+            this.ctx.companions.awardContentInspect(section.id);
             this.ctx.openPanel({ kind: 'about', section });
           },
         }),
@@ -456,6 +633,7 @@ export class InteriorScene implements Scene {
         label: project.title,
         solid: null,
         isGalleryFrame: true,
+        thumb: index,
       });
 
       const centerX = fx + INTERIOR.FRAME_WIDTH / 2;
@@ -472,6 +650,7 @@ export class InteriorScene implements Scene {
           label: 'Press E',
           onInteract: () => {
             this.visitedIds.add(propId);
+            this.ctx.companions.awardContentInspect(propId);
             this.ctx.openPanel({ kind: 'project', project });
           },
         }),
@@ -484,7 +663,6 @@ export class InteriorScene implements Scene {
     const count = stages.length;
     if (count === 0) return;
 
-    // Arrange workshop stations in 1 row (<= 3 stages) or 2 balanced rows (4+ stages)
     const topCount = count <= 3 ? count : Math.ceil(count / 2);
     const bottomCount = count - topCount;
     const walkableW = this.bounds.maxX - this.bounds.minX;
@@ -530,6 +708,7 @@ export class InteriorScene implements Scene {
             label: 'Press E',
             onInteract: () => {
               this.visitedIds.add(propId);
+              this.ctx.companions.awardContentInspect(propId);
               this.ctx.openPanel({ kind: 'ai', stage });
             },
           }),
@@ -537,9 +716,107 @@ export class InteriorScene implements Scene {
       });
     };
 
-    placeRow(stages.slice(0, topCount), 0, 38);
+    placeRow(stages.slice(0, topCount), 0, 40);
     if (bottomCount > 0) {
-      placeRow(stages.slice(topCount), topCount, 90);
+      placeRow(stages.slice(topCount), topCount, 98);
     }
+  }
+
+  private buildPetShop(): void {
+    const bedW = 24;
+    const bedH = 18;
+    const walkableW = this.bounds.maxX - this.bounds.minX;
+    const topRow = PET_CATALOG.slice(0, 3);
+    const bottomRow = PET_CATALOG.slice(3);
+
+    const placeStalls = (list: typeof PET_CATALOG, y: number): void => {
+      const step = walkableW / (list.length + 1);
+      list.forEach((pet, idx) => {
+        const centerX = Math.round(this.bounds.minX + step * (idx + 1));
+        const x = Math.round(centerX - bedW / 2);
+        const propId = `petshop-${pet.id}`;
+        const solid: Rect = { x: x + 2, y: y + 4, w: bedW - 4, h: bedH - 6 };
+
+        this.props.push({
+          id: propId,
+          spriteKey: 'prop.petbed',
+          x,
+          y,
+          width: bedW,
+          height: bedH,
+          label: `${pet.name.toUpperCase()} ${pet.price}G`,
+          solid,
+          petId: pet.id,
+        });
+        this.solids.push(solid);
+
+        this.interactables.push(
+          new Interactable({
+            id: propId,
+            triggerX: centerX,
+            triggerY: y + bedH + 8,
+            promptX: centerX,
+            promptY: y - 4,
+            radius: 26,
+            label: 'Press E',
+            onInteract: () => {
+              this.ctx.openPanel({ kind: 'pet-shop', pet });
+            },
+          }),
+        );
+      });
+    };
+
+    placeStalls(topRow, 42);
+    placeStalls(bottomRow, 102);
+  }
+
+  private buildFarmBarn(): void {
+    const stallW = 24;
+    const stallH = 18;
+    const walkableW = this.bounds.maxX - this.bounds.minX;
+    const topRow = MOUNT_CATALOG.slice(0, 3);
+    const bottomRow = MOUNT_CATALOG.slice(3);
+
+    const placeStalls = (list: typeof MOUNT_CATALOG, y: number): void => {
+      const step = walkableW / (list.length + 1);
+      list.forEach((mount, idx) => {
+        const centerX = Math.round(this.bounds.minX + step * (idx + 1));
+        const x = Math.round(centerX - stallW / 2);
+        const propId = `farm-${mount.id}`;
+        const solid: Rect = { x: x + 2, y: y + 4, w: stallW - 4, h: stallH - 6 };
+
+        this.props.push({
+          id: propId,
+          spriteKey: 'prop.haystall',
+          x,
+          y,
+          width: stallW,
+          height: stallH,
+          label: `${mount.name.split(' ')[1]?.toUpperCase() ?? mount.name.toUpperCase()} ${mount.price}G`,
+          solid,
+          mountId: mount.id,
+        });
+        this.solids.push(solid);
+
+        this.interactables.push(
+          new Interactable({
+            id: propId,
+            triggerX: centerX,
+            triggerY: y + stallH + 8,
+            promptX: centerX,
+            promptY: y - 6,
+            radius: 26,
+            label: 'Press E',
+            onInteract: () => {
+              this.ctx.openPanel({ kind: 'mount-shop', mount });
+            },
+          }),
+        );
+      });
+    };
+
+    placeStalls(topRow, 44);
+    placeStalls(bottomRow, 104);
   }
 }

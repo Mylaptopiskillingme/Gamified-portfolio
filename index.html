@@ -24,18 +24,43 @@
       <!-- Minimal HUD Overlay -->
       <header id="hud" class="hud" aria-label="Game status and controls">
         <div class="hud-left">
-          <span id="hud-location" class="hud-pill hud-location" aria-live="polite">Title</span>
-          <span id="hud-visited" class="hud-pill hud-visited" hidden aria-live="polite"></span>
+          <span id="hud-location" class="hud-pill hud-location" data-scene="title" aria-live="polite">
+            <img class="hud-icon" data-icon="pin" width="16" height="16" alt="" aria-hidden="true" hidden />
+            <span class="hud-label">Title</span>
+          </span>
+          <span id="hud-visited" class="hud-pill hud-visited" hidden aria-live="polite">
+            <img class="hud-icon" data-icon="house" width="16" height="16" alt="" aria-hidden="true" hidden />
+            <span class="hud-label"></span>
+          </span>
+          <span id="hud-coins" class="hud-pill hud-coins" hidden aria-live="polite">
+            <img class="hud-icon" data-icon="coin" width="14" height="14" alt="" aria-hidden="true" hidden />
+            <span class="hud-label">40 Coins</span>
+          </span>
+          <button id="btn-mount-toggle" type="button" class="hud-pill hud-btn" hidden>
+            Ride (R)
+          </button>
         </div>
         <div class="hud-right">
           <button
+            id="btn-mute"
+            type="button"
+            class="hud-pill hud-btn hud-btn-icon"
+            aria-label="Mute sound"
+            aria-pressed="false"
+            title="Toggle sound (Stage 4 audio)"
+          >
+            <img class="hud-icon" data-icon="sound" width="16" height="16" alt="" aria-hidden="true" hidden />
+            <span class="sr-only">Toggle sound</span>
+          </button>
+          <button
             id="btn-help"
             type="button"
-            class="hud-pill hud-btn"
+            class="hud-pill hud-btn hud-btn-icon"
             aria-label="Show controls help"
             title="Controls help (?)"
           >
-            ?
+            <img class="hud-icon" data-icon="help" width="16" height="16" alt="" aria-hidden="true" hidden />
+            <span class="hud-fallback">?</span>
           </button>
           <button
             id="btn-classic-toggle"

@@ -9,18 +9,22 @@
  * - Built-in key image carousel (arrow keys + prev/next buttons) for My Work projects
  */
 
-import { PALETTE } from '../constants';
+import { AssetLoader } from '../assets/assetLoader';
+import { COMPANIONS, PALETTE } from '../constants';
 import {
   AboutSection,
   AiWorkflowStage,
   CONTENT,
   ProjectContent,
 } from '../content';
+import { CompanionStore, MountDef, PetDef } from '../systems/companions';
 
 export type PanelRequest =
   | { readonly kind: 'about'; readonly section: AboutSection }
   | { readonly kind: 'project'; readonly project: ProjectContent }
   | { readonly kind: 'ai'; readonly stage: AiWorkflowStage }
+  | { readonly kind: 'pet-shop'; readonly pet: PetDef }
+  | { readonly kind: 'mount-shop'; readonly mount: MountDef }
   | { readonly kind: 'controls' };
 
 const FOCUSABLE_SELECTOR = [
@@ -37,6 +41,8 @@ const CLOSE_ANIMATION_MS = 160;
 export class PanelManager {
   private readonly backdrop: HTMLElement;
   private readonly dialog: HTMLElement;
+  private readonly assets: AssetLoader;
+  private readonly companions: CompanionStore;
   private readonly onToggleOpen: (isOpen: boolean) => void;
 
   private openState = false;
@@ -49,7 +55,7 @@ export class PanelManager {
 
     if (event.key === 'Escape') {
       event.preventDefault();
-      event.stopPropagation();
+      event.stopImmediatePropagation();
       this.close();
       return;
     }
@@ -73,10 +79,14 @@ export class PanelManager {
   constructor(
     backdrop: HTMLElement,
     dialog: HTMLElement,
+    assets: AssetLoader,
+    companions: CompanionStore,
     onToggleOpen: (isOpen: boolean) => void,
   ) {
     this.backdrop = backdrop;
     this.dialog = dialog;
+    this.assets = assets;
+    this.companions = companions;
     this.onToggleOpen = onToggleOpen;
 
     this.backdrop.addEventListener('click', this.handleBackdropClick);
@@ -175,6 +185,16 @@ export class PanelManager {
         return {
           accent: PALETTE.MINT,
           content: this.renderAiStagePanel(request.stage),
+        };
+      case 'pet-shop':
+        return {
+          accent: PALETTE.HAIR_YELLOW,
+          content: this.renderPetShopPanel(request.pet),
+        };
+      case 'mount-shop':
+        return {
+          accent: PALETTE.HAIR_RED,
+          content: this.renderMountShopPanel(request.mount),
         };
       case 'controls':
         return {
@@ -462,7 +482,173 @@ export class PanelManager {
     return root;
   }
 
-  /* --- 4. Controls Help Renderer --- */
+  /* --- 4. Pet Shop & Farm Mount Shop Renderers --- */
+
+  private renderPetShopPanel(pet: PetDef): HTMLElement {
+    const root = document.createElement('div');
+    const owned = this.companions.isPetOwned(pet.id);
+    const isEquipped = this.companions.getEquippedPet() === pet.id;
+    const coins = this.companions.getCoins();
+
+    root.append(
+      this.createHeader(
+        pet.name,
+        owned ? 'Adopted companion · Follows you everywhere' : `Price: ${pet.price} Coins`,
+        'PET SHOP',
+      ),
+    );
+
+    const body = document.createElement('div');
+    body.className = 'panel-body';
+
+    const preview = document.createElement('div');
+    preview.className = 'shop-preview-card';
+    const img = document.createElement('img');
+    img.className = 'shop-preview-img';
+    img.src = this.assets.getDataUrlForSprite(`pet.${pet.id}.right.0`);
+    img.alt = `${pet.name} pixel sprite`;
+
+    const info = document.createElement('div');
+    info.className = 'shop-preview-info';
+    const desc = document.createElement('p');
+    desc.className = 'panel-copy';
+    desc.textContent = pet.description;
+    const wallet = document.createElement('span');
+    wallet.className = 'shop-wallet';
+    wallet.textContent = `Your Wallet: ${coins} Coins`;
+    info.append(desc, wallet);
+    preview.append(img, info);
+    body.append(preview);
+
+    const errorEl = document.createElement('p');
+    errorEl.className = 'shop-error';
+    errorEl.hidden = true;
+    body.append(errorEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'panel-actions';
+
+    const hint = document.createElement('span');
+    hint.className = 'panel-hint';
+    hint.textContent = isEquipped
+      ? 'Currently following you everywhere!'
+      : 'Collect coins in the village or inspect portfolio rooms.';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = isEquipped ? 'btn-secondary' : 'btn-primary';
+    if (isEquipped) {
+      btn.textContent = 'Put Away Pet';
+    } else if (owned) {
+      btn.textContent = 'Call Pet to Follow';
+    } else {
+      btn.textContent = `Adopt for ${pet.price} Coins`;
+      if (coins < pet.price) {
+        btn.disabled = true;
+      }
+    }
+
+    btn.addEventListener('click', () => {
+      const res = this.companions.buyOrEquipPet(pet.id);
+      if (!res.ok && res.reason) {
+        errorEl.textContent = res.reason;
+        errorEl.hidden = false;
+        return;
+      }
+      this.dialog.replaceChildren(this.renderPetShopPanel(pet));
+      const nextBtn = this.dialog.querySelector<HTMLElement>('.panel-actions button');
+      nextBtn?.focus();
+    });
+
+    actions.append(hint, btn);
+    root.append(body, actions);
+    return root;
+  }
+
+  private renderMountShopPanel(mount: MountDef): HTMLElement {
+    const root = document.createElement('div');
+    const owned = this.companions.isMountOwned(mount.id);
+    const isEquipped = this.companions.getEquippedMount() === mount.id;
+    const coins = this.companions.getCoins();
+
+    root.append(
+      this.createHeader(
+        mount.name,
+        owned
+          ? `Owned mount · ${COMPANIONS.MOUNT_SPEED_MULTIPLIER}x Village Speed`
+          : `Price: ${mount.price} Coins · ${COMPANIONS.MOUNT_SPEED_MULTIPLIER}x Village Speed`,
+        'THE FARM',
+      ),
+    );
+
+    const body = document.createElement('div');
+    body.className = 'panel-body';
+
+    const preview = document.createElement('div');
+    preview.className = 'shop-preview-card';
+    const img = document.createElement('img');
+    img.className = 'shop-preview-img shop-preview-mount';
+    img.src = this.assets.getDataUrlForSprite(`mount.${mount.id}.right.0`);
+    img.alt = `${mount.name} pixel sprite`;
+
+    const info = document.createElement('div');
+    info.className = 'shop-preview-info';
+    const desc = document.createElement('p');
+    desc.className = 'panel-copy';
+    desc.textContent = mount.description;
+    const wallet = document.createElement('span');
+    wallet.className = 'shop-wallet';
+    wallet.textContent = `Your Wallet: ${coins} Coins`;
+    info.append(desc, wallet);
+    preview.append(img, info);
+    body.append(preview);
+
+    const errorEl = document.createElement('p');
+    errorEl.className = 'shop-error';
+    errorEl.hidden = true;
+    body.append(errorEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'panel-actions';
+
+    const hint = document.createElement('span');
+    hint.className = 'panel-hint';
+    hint.textContent = isEquipped
+      ? 'Mounted outside! Press R in the Village to hop off/on.'
+      : 'Rides in the Village and auto-parks outside house doors.';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = isEquipped ? 'btn-secondary' : 'btn-primary';
+    if (isEquipped) {
+      btn.textContent = 'Stable Mount';
+    } else if (owned) {
+      btn.textContent = 'Equip & Ride Outside';
+    } else {
+      btn.textContent = `Buy Mount for ${mount.price} Coins`;
+      if (coins < mount.price) {
+        btn.disabled = true;
+      }
+    }
+
+    btn.addEventListener('click', () => {
+      const res = this.companions.buyOrEquipMount(mount.id);
+      if (!res.ok && res.reason) {
+        errorEl.textContent = res.reason;
+        errorEl.hidden = false;
+        return;
+      }
+      this.dialog.replaceChildren(this.renderMountShopPanel(mount));
+      const nextBtn = this.dialog.querySelector<HTMLElement>('.panel-actions button');
+      nextBtn?.focus();
+    });
+
+    actions.append(hint, btn);
+    root.append(body, actions);
+    return root;
+  }
+
+  /* --- 5. Controls Help Renderer --- */
 
   private renderControlsPanel(): HTMLElement {
     const root = document.createElement('div');
@@ -473,7 +659,8 @@ export class PanelManager {
 
     const rows: readonly [string, string][] = [
       ['WASD / Arrow Keys', 'Move around the village & interiors'],
-      ['E', 'Enter a house or inspect an interactive prop'],
+      ['E', 'Enter a house, inspect a prop, or browse a shop'],
+      ['R', 'Mount or dismount your equipped farm animal'],
       ['← / → (in panel)', 'Browse project screenshots in the carousel'],
       ['Enter', 'Start from the title screen'],
       ['Esc', 'Close open panel first, then exit room'],

@@ -12,6 +12,7 @@ import { Game } from './game';
 import { renderClassicPortfolio } from './ui/classicView';
 import { HudController } from './ui/hud';
 import { PanelManager } from './ui/panel';
+import { TouchControls } from './ui/touchControls';
 
 function requireElement<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -37,16 +38,42 @@ async function bootstrap(): Promise<void> {
   const toastDismissBtn = requireElement<HTMLButtonElement>('btn-toast-dismiss');
   const panelBackdrop = requireElement<HTMLElement>('panel-backdrop');
   const panelDialog = requireElement<HTMLElement>('panel-dialog');
+  const touchControlsRoot = requireElement<HTMLElement>('touch-controls');
 
   let isClassicMode = false;
 
   const game = new Game(canvas, {
-    onSceneChange: (sceneId) => hud.setScene(sceneId),
-    onOpenPanel: (request) => panel.open(request),
+    onSceneChange: (sceneId) => {
+      hud.setScene(sceneId);
+      touchControls.setScene(sceneId);
+    },
+    onOpenPanel: (request) => {
+      game.getAudio().playPanelOpen();
+      panel.open(request);
+    },
+  });
+
+  const touchControls = new TouchControls(
+    touchControlsRoot,
+    game.getInput(),
+    game.getCompanions(),
+    game.getAudio(),
+  );
+
+  let prevCoins = game.getCompanions().getCoins();
+  game.getCompanions().onChange(() => {
+    const nextCoins = game.getCompanions().getCoins();
+    if (nextCoins < prevCoins) {
+      game.getAudio().playPurchase();
+    }
+    prevCoins = nextCoins;
   });
 
   const syncPauseState = (): void => {
-    game.setPaused(isClassicMode || panel.isOpen());
+    const paused = isClassicMode || panel.isOpen();
+    game.setPaused(paused);
+    touchControls.setPaused(paused);
+    game.getAudio().setPanelDuck(panel.isOpen());
   };
 
   const panel = new PanelManager(
@@ -54,10 +81,14 @@ async function bootstrap(): Promise<void> {
     panelDialog,
     game.getAssets(),
     game.getCompanions(),
+    game.getAudio(),
     () => {
       syncPauseState();
-      if (!panel.isOpen() && !isClassicMode) {
-        canvas.focus();
+      if (!panel.isOpen()) {
+        game.getAudio().playPanelClose();
+        if (!isClassicMode) {
+          canvas.focus();
+        }
       }
     },
   );
@@ -97,8 +128,12 @@ async function bootstrap(): Promise<void> {
       toastDismissBtn,
     },
     game.getCompanions(),
+    game.getAudio(),
     {
-      onOpenHelp: () => panel.open({ kind: 'controls' }),
+      onOpenHelp: () => {
+        game.getAudio().playPanelOpen();
+        panel.open({ kind: 'controls' });
+      },
       onOpenClassic: () => setClassicMode(true),
       onOpenContact: () => {
         if (contactSection) {

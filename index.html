@@ -88,6 +88,22 @@
           ✕
         </button>
       </aside>
+
+      <!-- Responsive Mobile/Touch Controls (auto-shown on touch devices) -->
+      <div id="touch-controls" class="touch-controls" hidden aria-label="Touch gamepad controls">
+        <div class="touch-dpad" role="group" aria-label="Movement controls">
+          <button type="button" class="touch-btn touch-up" data-touch-code="ArrowUp" aria-label="Move up">▲</button>
+          <button type="button" class="touch-btn touch-left" data-touch-code="ArrowLeft" aria-label="Move left">◀</button>
+          <span class="touch-dpad-center" aria-hidden="true"></span>
+          <button type="button" class="touch-btn touch-right" data-touch-code="ArrowRight" aria-label="Move right">▶</button>
+          <button type="button" class="touch-btn touch-down" data-touch-code="ArrowDown" aria-label="Move down">▼</button>
+        </div>
+        <div class="touch-actions" role="group" aria-label="Action controls">
+          <button type="button" class="touch-btn touch-btn-secondary" data-touch-action="back" hidden aria-label="Exit room">EXIT</button>
+          <button type="button" class="touch-btn touch-btn-mount" data-touch-action="mount" hidden aria-label="Toggle mount">RIDE</button>
+          <button type="button" class="touch-btn touch-btn-primary" data-touch-action="primary" aria-label="Interact">E</button>
+        </div>
+      </div>
     </main>
 
     <!-- Classic Portfolio View (hidden by default, rendered from content.ts) -->

@@ -3524,6 +3524,389 @@ function buildUiIconsSheet() {
 }
 
 
+/* ======================================================================
+ * Stage 4 Sub-Phase A: Ambient Village & Interior Creatures
+ * ambient_creatures.png (96x64)
+ *   Row y=0  (12x12): coral/yellow/mint butterfly wings open/closed
+ *   Row y=14 (16x14): bird left/right (idle + flap), pond duck left/right
+ *   Row y=30 (16x16): chicken left/right (idle + walk), green slime (idle + hop)
+ *   Row y=48 (16x16): About Me cat (idle.0/1), mushroom (12x12), petal & leaf (6x6)
+ * ====================================================================== */
+function buildAmbientCreaturesSheet() {
+  const s = new PixelSurface(96, 64);
+
+  const drawButterfly = (ox, colorA, colorB) => {
+    const leg = { i: PALETTE.INK, a: colorA, b: colorB, w: PALETTE.WHITE };
+    // Frame 0: wings wide
+    s.drawPattern(
+      ox,
+      0,
+      [
+        '............',
+        '..ii....ii..',
+        '.iaai..iaai.',
+        '.iawii.iwai.',
+        '.ibaaibaabi.',
+        '..iibiiibi..',
+        '..iaaiiaai..',
+        '..ibbiibbi..',
+        '...ii..ii...',
+        '............',
+        '............',
+        '............',
+      ],
+      leg,
+    );
+    // Frame 1: wings fluttered up
+    s.drawPattern(
+      ox + 12,
+      0,
+      [
+        '............',
+        '....ii.ii...',
+        '...iaaiaai..',
+        '...iawiawi..',
+        '...ibaibbi..',
+        '....iiiii...',
+        '....ibbbi...',
+        '.....iii....',
+        '............',
+        '............',
+        '............',
+        '............',
+      ],
+      leg,
+    );
+  };
+
+  drawButterfly(0, PALETTE.CORAL_LIGHT, PALETTE.CORAL);
+  drawButterfly(24, PALETTE.HAIR_YELLOW, PALETTE.HAIR_YELLOW_DARK);
+  drawButterfly(48, PALETTE.MINT_LIGHT, PALETTE.MINT);
+
+  const birdLegend = {
+    i: PALETTE.INK,
+    b: PALETTE.INDIGO_LIGHT,
+    d: PALETTE.INDIGO,
+    w: PALETTE.WARM_CREAM,
+    y: PALETTE.HAIR_YELLOW,
+  };
+
+  // Bird left idle (0, 14, 16, 14)
+  s.drawPattern(
+    0,
+    14,
+    [
+      '................',
+      '................',
+      '.....iiii.......',
+      '....ibbbbi......',
+      '...iibibbbi.....',
+      '..iyyibbbbbi....',
+      '...iiibwwwddi...',
+      '.....ibwwwdddi..',
+      '......iwwdddi...',
+      '.......iiiii....',
+      '.......i...i....',
+      '......ii..ii....',
+      '................',
+      '................',
+    ],
+    birdLegend,
+  );
+
+  // Bird left wing-flap (16, 14, 16, 14)
+  s.drawPattern(
+    16,
+    14,
+    [
+      '................',
+      '........iii.....',
+      '.....iiiibbi....',
+      '....ibbbibbi....',
+      '...iibibbbbi....',
+      '..iyyibbbddi....',
+      '...iiibwwwddi...',
+      '.....ibwwwdddi..',
+      '......iwwdddi...',
+      '.......iiiii....',
+      '........i.i.....',
+      '................',
+      '................',
+      '................',
+    ],
+    birdLegend,
+  );
+
+  mirrorCell(s, 0, 14, 32, 14, 16, 14);
+  mirrorCell(s, 16, 14, 48, 14, 16, 14);
+
+  // Pond duck left (64, 14, 16, 14)
+  const duckLegend = {
+    i: PALETTE.INK,
+    g: PALETTE.DEEP_SAGE,
+    l: PALETTE.SAGE,
+    w: PALETTE.WHITE,
+    b: PALETTE.WARM_WOOD,
+    d: PALETTE.BARK,
+    y: PALETTE.HAIR_YELLOW,
+    s: PALETTE.POND_SHIMMER,
+  };
+  s.drawPattern(
+    64,
+    14,
+    [
+      '................',
+      '....iiii........',
+      '...iggggi.......',
+      '..igiggggi......',
+      '.iyyigggi.......',
+      '..iiigwwi.......',
+      '....ibbbbbbii...',
+      '...ibbbbbddbbi..',
+      '...ibbbbddddbi..',
+      '....iiiiiiiii...',
+      '..ss.wwwwwww.ss.',
+      '....ss.....ss...',
+      '................',
+      '................',
+    ],
+    duckLegend,
+  );
+  mirrorCell(s, 64, 14, 80, 14, 16, 14);
+
+  // --- Row y=30: Chickens (left.0, left.1, right.0, right.1) + Green Slime (0, 1) ---
+  const chickenLegend = {
+    i: PALETTE.INK,
+    w: PALETTE.WHITE,
+    l: PALETTE.LAVENDER,
+    r: PALETTE.HAIR_RED,
+    y: PALETTE.HAIR_YELLOW,
+  };
+  // Chicken left idle (0, 30, 16, 16)
+  s.drawPattern(
+    0,
+    30,
+    [
+      '................',
+      '.....iii........',
+      '....irri........',
+      '...iirrii.......',
+      '...iwwwi....ii..',
+      '..iyiwwi...iwi..',
+      '.iyyirwwiiiwwi..',
+      '..iiirwwwwwwwi..',
+      '....iwwwwwwwli..',
+      '....iwwwwwwlli..',
+      '.....iwwwllli...',
+      '......iiiiii....',
+      '......iy..iy....',
+      '.....iyy.iyy....',
+      '......ii..ii....',
+      '................',
+    ],
+    chickenLegend,
+  );
+  // Chicken left walk (16, 30, 16, 16)
+  s.drawPattern(
+    16,
+    30,
+    [
+      '................',
+      '....iii.........',
+      '...irri.........',
+      '..iirrii........',
+      '..iwwwi.....ii..',
+      '.iyiwwi....iwi..',
+      'iyyirwwiiiwwi...',
+      '.iiirwwwwwwwi...',
+      '...iwwwwwwwli...',
+      '...iwwwwwwlli...',
+      '....iwwwllli....',
+      '.....iiiiii.....',
+      '....iy....iy....',
+      '...iyy.....iyy..',
+      '....ii......ii..',
+      '................',
+    ],
+    chickenLegend,
+  );
+  mirrorCell(s, 0, 30, 32, 30, 16, 16);
+  mirrorCell(s, 16, 30, 48, 30, 16, 16);
+
+  // Green Slime idle/squashed (64, 30, 16, 16) & mid-hop stretched (80, 30, 16, 16)
+  const slimeLegend = {
+    i: PALETTE.INK,
+    h: PALETTE.WHITE,
+    s: PALETTE.SUNLIT_SAGE,
+    g: PALETTE.SAGE,
+    l: PALETTE.LUSH_GREEN,
+    d: PALETTE.DEEP_SAGE,
+  };
+  s.drawPattern(
+    64,
+    30,
+    [
+      '................',
+      '................',
+      '................',
+      '................',
+      '.....iiiiii.....',
+      '...iisssssgii...',
+      '..ishhssgggggi..',
+      '..ishgggggggli..',
+      '.isggigggigggli.',
+      '.isggigggigggdi.',
+      '.iggggggggllldi.',
+      '.iglllllllddddi.',
+      '..iddddddddddi..',
+      '...iiiiiiiiii...',
+      '................',
+      '................',
+    ],
+    slimeLegend,
+  );
+  s.drawPattern(
+    80,
+    30,
+    [
+      '................',
+      '.....iiiiii.....',
+      '....isssssgi....',
+      '...ishhssgggi...',
+      '...ishgggggli...',
+      '..isggggggggli..',
+      '..isgigggiggli..',
+      '..isgigggiggdi..',
+      '..iggggggglldi..',
+      '..iglllllddddi..',
+      '...iddddddddi...',
+      '....iiiiiiii....',
+      '................',
+      '................',
+      '................',
+      '................',
+    ],
+    slimeLegend,
+  );
+
+  // --- Row y=48: Cozy Cat for About Me (idle.0, idle.1), Mushroom (12x12), Petal & Leaf ---
+  const catLegend = {
+    i: PALETTE.INK,
+    c: PALETTE.CORAL_LIGHT,
+    o: PALETTE.CORAL,
+    d: PALETTE.CORAL_SHADOW,
+    w: PALETTE.WARM_CREAM,
+    p: PALETTE.WHITE,
+  };
+  // Cat idle 0 (0, 48, 16, 16) — cozy curled-up orange cat facing right
+  s.drawPattern(
+    0,
+    48,
+    [
+      '................',
+      '................',
+      '................',
+      '................',
+      '..ii...ii.......',
+      '.icii.ici.......',
+      '.icccccci.......',
+      '.icicicciii.....',
+      '.icwwcccoooii...',
+      '..icccccoooooi..',
+      '..iioooooooodi..',
+      '.iiooddddddooi..',
+      '.iooodddddddoi..',
+      '..iiiiiiiiiii...',
+      '................',
+      '................',
+    ],
+    catLegend,
+  );
+  // Cat idle 1 (16, 48, 16, 16) — happy blink + tail tip flicked up
+  s.drawPattern(
+    16,
+    48,
+    [
+      '................',
+      '................',
+      '................',
+      '................',
+      '..ii...ii....ii.',
+      '.icii.ici...icoi',
+      '.icccccci....ioi',
+      '.iiciccci...iioi',
+      '.icwwcccoooiioi.',
+      '..icccccoooooi..',
+      '..iioooooooodi..',
+      '..iooddddddooi..',
+      '..ioodddddddoi..',
+      '..iiiiiiiiiii...',
+      '................',
+      '................',
+    ],
+    catLegend,
+  );
+
+  // Spotted red mushroom decoration (32, 48, 12, 12)
+  const mushLegend = {
+    i: PALETTE.INK,
+    r: PALETTE.HAIR_RED,
+    d: PALETTE.HAIR_RED_DARK,
+    w: PALETTE.WHITE,
+    k: PALETTE.WARM_CREAM,
+    s: PALETTE.SAND,
+  };
+  s.drawPattern(
+    32,
+    48,
+    [
+      '............',
+      '...iiiiii...',
+      '..irrwwrri..',
+      '.irrrwwrrdi.',
+      '.iwrriirddi.',
+      '.irrrrrdddi.',
+      '..iiiiiiii..',
+      '....ikski...',
+      '....ikssi...',
+      '....ikssi...',
+      '....iiiii...',
+      '............',
+    ],
+    mushLegend,
+  );
+
+  // Coral petal (48, 48, 6, 6) & sunlit-sage leaf (56, 48, 6, 6)
+  s.drawPattern(
+    48,
+    48,
+    [
+      '.ii...',
+      'ihci..',
+      'icci..',
+      '.ii...',
+      '......',
+      '......',
+    ],
+    { i: PALETTE.INK, h: PALETTE.CORAL_LIGHT, c: PALETTE.CORAL },
+  );
+  s.drawPattern(
+    56,
+    48,
+    [
+      '..ii..',
+      '.isgi.',
+      'isggi.',
+      '.iii..',
+      '......',
+      '......',
+    ],
+    { i: PALETTE.INK, s: PALETTE.SUNLIT_SAGE, g: PALETTE.LUSH_GREEN },
+  );
+
+  return s;
+}
+
 function main() {
   const outputs = [
     ['player_base.png', buildPlayerBaseSheet()],
@@ -3541,6 +3924,7 @@ function main() {
     ['interior_tiles.png', buildInteriorTilesSheet()],
     ['interior_props.png', buildInteriorPropsSheet()],
     ['ui_icons.png', buildUiIconsSheet()],
+    ['ambient_creatures.png', buildAmbientCreaturesSheet()],
   ];
 
   for (const [name, surface] of outputs) {

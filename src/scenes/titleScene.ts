@@ -47,6 +47,7 @@ export class TitleScene implements Scene {
         const slotCenterX = startX + i * PICKER_SLOT_STEP;
         if (Math.abs(logicalX - slotCenterX) <= 14) {
           this.ctx.setHairVariant(HAIR_VARIANTS[i]);
+          this.ctx.audio.playSelect();
           return;
         }
       }
@@ -59,6 +60,13 @@ export class TitleScene implements Scene {
       } else if (logicalX > GAME.WIDTH / 2 + 20) {
         this.cycleHair(1);
       }
+      return;
+    }
+
+    // Tap/click on "PRESS ENTER TO START" area starts the game (great on touch!)
+    if (logicalY >= 124 && logicalY <= 148) {
+      this.ctx.audio.playInteract();
+      this.ctx.transitionTo('village', undefined, this.getTransitionFocus());
     }
   }
 
@@ -72,6 +80,7 @@ export class TitleScene implements Scene {
     }
 
     if (this.ctx.input.consumeConfirm()) {
+      this.ctx.audio.playInteract();
       this.ctx.transitionTo('village', undefined, this.getTransitionFocus());
     }
   }
@@ -250,5 +259,6 @@ export class TitleScene implements Scene {
     const idx = HAIR_VARIANTS.indexOf(current);
     const nextIdx = (idx + delta + HAIR_VARIANTS.length) % HAIR_VARIANTS.length;
     this.ctx.setHairVariant(HAIR_VARIANTS[nextIdx]);
+    this.ctx.audio.playSelect();
   }
 }

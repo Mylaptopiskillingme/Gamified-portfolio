@@ -87,6 +87,28 @@ export class InputSystem {
     this.justPressed.clear();
   }
 
+  /** Drive a held virtual key from on-screen touch controls. */
+  public setVirtualKey(code: string, pressed: boolean): void {
+    if (this.paused) {
+      this.held.delete(code);
+      return;
+    }
+    if (pressed) {
+      if (!this.held.has(code)) {
+        this.justPressed.add(code);
+      }
+      this.held.add(code);
+    } else {
+      this.held.delete(code);
+    }
+  }
+
+  /** Trigger a single-frame virtual key press from on-screen touch buttons. */
+  public tapVirtualKey(code: string): void {
+    if (this.paused) return;
+    this.justPressed.add(code);
+  }
+
   /** Returns a normalised movement vector from WASD / Arrow keys. */
   public getMovementVector(): MovementVector {
     if (this.paused) return { x: 0, y: 0 };

@@ -231,6 +231,9 @@ export class InteriorScene implements Scene {
 
     const move = this.ctx.input.getMovementVector();
     this.player.update(dt, move, this.solids, this.bounds);
+    const floorSurface =
+      this.id === 'work' || this.id === 'ai' ? 'stone' : 'wood';
+    this.ctx.audio.tickFootstep(dt, this.player.isMoving, floorSurface);
 
     const center = this.player.getCenter();
     this.camera.follow(center.x, center.y, dt);
@@ -254,16 +257,21 @@ export class InteriorScene implements Scene {
       return;
     }
 
+    const prevInteractable = this.activeInteractable;
     this.activeInteractable = findActiveInteractable(
       this.interactables,
       center.x,
       center.y,
     );
+    if (this.activeInteractable && this.activeInteractable !== prevInteractable) {
+      this.ctx.audio.playPromptBlip();
+    }
     for (const item of this.interactables) {
       item.update(dt, item === this.activeInteractable);
     }
 
     if (this.activeInteractable && this.ctx.input.consumeInteract()) {
+      this.ctx.audio.playInteract();
       this.activeInteractable.onInteract();
     }
   }
@@ -370,6 +378,17 @@ export class InteriorScene implements Scene {
         draw: () => this.ctx.assets.draw(ctx, d.key, d.x, d.y),
       })),
     ];
+
+    if (this.id === 'about') {
+      // Cozy idle cat curled up on the coral rug (idle tail-flick & blink only)
+      const catFrame = Math.floor(this.elapsed * 1.4) % 2;
+      drawList.push({
+        sortY: 98,
+        draw: () => {
+          this.ctx.assets.draw(ctx, `ambient.cat.${catFrame}`, 136, 84);
+        },
+      });
+    }
 
     if (this.ctx.companions.getEquippedPet()) {
       drawList.push({

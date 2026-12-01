@@ -18,6 +18,7 @@ import {
   PLAYER,
   VILLAGE,
 } from '../constants';
+import { AmbientCreatures } from '../entities/ambientCreatures';
 import {
   findActiveInteractable,
   Interactable,
@@ -123,6 +124,7 @@ export class VillageScene implements Scene {
   private readonly camera = new Camera();
   private readonly player: Player;
   private readonly petFollower = new PetFollower();
+  private readonly ambient = new AmbientCreatures();
 
   private readonly rawGrid: TileKind[][] = [];
   private readonly tileKeys: string[][] = [];
@@ -189,6 +191,7 @@ export class VillageScene implements Scene {
     if (this.ctx.input.consumeMountToggle() && this.ctx.companions.getEquippedMount()) {
       const wasRiding = this.ctx.companions.isRiding();
       this.ctx.companions.toggleRiding();
+      this.ctx.audio.playMount();
       if (wasRiding) {
         const groundY = Math.round(this.player.getSortY());
         this.parkedMount = {
@@ -208,6 +211,21 @@ export class VillageScene implements Scene {
     this.player.update(dt, move, this.solids, this.bounds, speedMultiplier);
 
     const center = this.player.getCenter();
+    const tileCol = Math.max(
+      0,
+      Math.min(VILLAGE.COLS - 1, Math.floor(center.x / GAME.TILE_SIZE)),
+    );
+    const tileRow = Math.max(
+      0,
+      Math.min(VILLAGE.ROWS - 1, Math.floor(this.player.getSortY() / GAME.TILE_SIZE)),
+    );
+    const footSurface = activeMount
+      ? 'mounted'
+      : this.rawGrid[tileRow]?.[tileCol] === 'stone'
+        ? 'stone'
+        : 'grass';
+    this.ctx.audio.tickFootstep(dt, this.player.isMoving, footSurface);
+
     this.camera.follow(center.x, center.y, dt);
 
     // Update following pet with real physics & world collision
@@ -221,6 +239,21 @@ export class VillageScene implements Scene {
       this.bounds,
     );
 
+    // Update ambient chickens, llama, slime, butterflies, pond duck & environmental motion
+    const camOffset = this.camera.getRenderOffset();
+    this.ambient.update(
+      dt,
+      center.x,
+      this.player.getSortY(),
+      { x: camOffset.x, y: camOffset.y, w: GAME.WIDTH, h: GAME.HEIGHT },
+      this.solids,
+      this.bounds,
+      {
+        onChickenScatter: () => this.ctx.audio.playChickenCluck(),
+        onSlimeHop: () => this.ctx.audio.playSlimeBoing(),
+      },
+    );
+
     // Collect nearby village coins
     for (const coin of this.coins) {
       if (coin.collected) continue;
@@ -228,21 +261,27 @@ export class VillageScene implements Scene {
       const dy = center.y - (coin.y + 6);
       if (dx * dx + dy * dy <= 14 * 14) {
         coin.collected = true;
+        this.ctx.audio.playCoin();
         this.ctx.companions.addCoins(COMPANIONS.VILLAGE_COIN_VALUE);
       }
     }
 
+    const prevInteractable = this.activeInteractable;
     this.activeInteractable = findActiveInteractable(
       this.interactables,
       center.x,
       center.y,
     );
+    if (this.activeInteractable && this.activeInteractable !== prevInteractable) {
+      this.ctx.audio.playPromptBlip();
+    }
 
     for (const item of this.interactables) {
       item.update(dt, item === this.activeInteractable);
     }
 
     if (this.activeInteractable && this.ctx.input.consumeInteract()) {
+      this.ctx.audio.playInteract();
       this.activeInteractable.onInteract();
     }
   }
@@ -270,6 +309,8 @@ export class VillageScene implements Scene {
       Math.ceil((cam.y + GAME.HEIGHT) / GAME.TILE_SIZE),
     );
 
+    const swayShift = Math.floor(this.elapsed * 2.2) % 2;
+
     for (let row = startRow; row <= endRow; row++) {
       for (let col = startCol; col <= endCol; col++) {
         const raw = this.rawGrid[row][col];
@@ -279,12 +320,29 @@ export class VillageScene implements Scene {
         } else if (raw === 'lilypad') {
           key = `tile.lilypad.${waterFrame}`;
         }
-        this.ctx.assets.draw(ctx, key, col * GAME.TILE_SIZE, row * GAME.TILE_SIZE);
+        const tx = col * GAME.TILE_SIZE;
+        const ty = row * GAME.TILE_SIZE;
+        this.ctx.assets.draw(ctx, key, tx, ty);
+
+        // Subtle pixel-perfect swaying grass tuft tips on tufted grass tiles
+        if (raw === 'grass.1' || raw === 'grass.2') {
+          const phase = (row + col + swayShift) % 2;
+          ctx.fillStyle = PALETTE.LUSH_GREEN;
+          ctx.fillRect(tx + 5 + phase, ty + 6, 1, 2);
+          ctx.fillStyle = PALETTE.SUNLIT_SAGE;
+          ctx.fillRect(tx + 10 + (1 - phase), ty + 11, 1, 1);
+        }
       }
     }
 
-    // 2. Build Y-sorted renderables (props + coins + parked mount + pet + player)
+    const viewRect = { x: cam.x, y: cam.y, w: GAME.WIDTH, h: GAME.HEIGHT };
+
+    // 2. Ground ambient effects (pond duck + pixel-dithered drifting cloud shadows)
+    this.ambient.renderGroundEffects(ctx, this.ctx.assets, viewRect);
+
+    // 3. Build Y-sorted renderables (props + ambient critters + coins + parked mount + pet + player)
     const renderables: YSortable[] = [...this.props];
+    this.ambient.appendSortableEntities(renderables, viewRect);
 
     for (const coin of this.coins) {
       if (coin.collected) continue;
@@ -333,6 +391,9 @@ export class VillageScene implements Scene {
     for (const entity of renderables) {
       entity.render(ctx, this.ctx.assets);
     }
+
+    // Butterflies and drifting petals/leaves above props & grass
+    this.ambient.renderAirEffects(ctx, this.ctx.assets, this.elapsed, viewRect);
 
     // 3. Interaction prompt bubbles
     for (const item of this.interactables) {

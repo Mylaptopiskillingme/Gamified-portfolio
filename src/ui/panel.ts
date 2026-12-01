@@ -17,6 +17,7 @@ import {
   CONTENT,
   ProjectContent,
 } from '../content';
+import { AudioSystem } from '../systems/audio';
 import { CompanionStore, MountDef, PetDef } from '../systems/companions';
 
 export type PanelRequest =
@@ -43,6 +44,7 @@ export class PanelManager {
   private readonly dialog: HTMLElement;
   private readonly assets: AssetLoader;
   private readonly companions: CompanionStore;
+  private readonly audio: AudioSystem;
   private readonly onToggleOpen: (isOpen: boolean) => void;
 
   private openState = false;
@@ -81,12 +83,14 @@ export class PanelManager {
     dialog: HTMLElement,
     assets: AssetLoader,
     companions: CompanionStore,
+    audio: AudioSystem,
     onToggleOpen: (isOpen: boolean) => void,
   ) {
     this.backdrop = backdrop;
     this.dialog = dialog;
     this.assets = assets;
     this.companions = companions;
+    this.audio = audio;
     this.onToggleOpen = onToggleOpen;
 
     this.backdrop.addEventListener('click', this.handleBackdropClick);
@@ -679,6 +683,73 @@ export class PanelManager {
     }
 
     root.append(list);
+
+    // Master Volume & Sound Toggle section
+    const audioBox = document.createElement('section');
+    audioBox.className = 'panel-audio-box';
+    audioBox.setAttribute('aria-label', 'Audio settings');
+
+    const audioRow = document.createElement('div');
+    audioRow.className = 'panel-audio-row';
+
+    const volLabel = document.createElement('label');
+    volLabel.className = 'panel-audio-label';
+    volLabel.htmlFor = 'panel-master-volume';
+    volLabel.textContent = 'Master Volume';
+
+    const volValue = document.createElement('span');
+    volValue.className = 'panel-audio-value';
+    volValue.textContent = `${Math.round(this.audio.getVolume() * 100)}%`;
+
+    const muteBtn = document.createElement('button');
+    muteBtn.type = 'button';
+    muteBtn.className = 'panel-audio-mute';
+    const syncMuteBtn = (): void => {
+      const muted = this.audio.isMuted();
+      muteBtn.textContent = muted ? 'Sound: OFF' : 'Sound: ON';
+      muteBtn.setAttribute('aria-pressed', String(!muted));
+      muteBtn.classList.toggle('is-on', !muted);
+    };
+    syncMuteBtn();
+
+    muteBtn.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.toggleMute();
+      syncMuteBtn();
+      if (!this.audio.isMuted()) {
+        this.audio.playSelect();
+      }
+    });
+
+    audioRow.append(volLabel, volValue, muteBtn);
+
+    const slider = document.createElement('input');
+    slider.id = 'panel-master-volume';
+    slider.type = 'range';
+    slider.min = '0';
+    slider.max = '100';
+    slider.step = '5';
+    slider.value = String(Math.round(this.audio.getVolume() * 100));
+    slider.className = 'panel-volume-slider';
+    slider.setAttribute('aria-label', 'Master volume percentage');
+    slider.addEventListener('input', () => {
+      const pct = Number(slider.value);
+      volValue.textContent = `${pct}%`;
+      this.audio.unlock();
+      if (this.audio.isMuted() && pct > 0) {
+        this.audio.setMuted(false);
+        syncMuteBtn();
+      }
+      this.audio.setVolume(pct / 100);
+    });
+    slider.addEventListener('change', () => {
+      if (!this.audio.isMuted()) {
+        this.audio.playSelect();
+      }
+    });
+
+    audioBox.append(audioRow, slider);
+    root.append(audioBox);
     return root;
   }
 

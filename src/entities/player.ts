@@ -28,7 +28,7 @@ export class Player {
   public facing: Direction = 'down';
   public horizontalFacing: 'left' | 'right' = 'right';
 
-  private isMoving = false;
+  public isMoving = false;
   private idleTimer = 0;
   private walkTimer = 0;
   private idleFrame: 0 | 1 = 0;

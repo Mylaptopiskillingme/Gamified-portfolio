@@ -10,6 +10,7 @@ import { InteriorScene } from './scenes/interiorScene';
 import { Scene, SceneContext, SceneEnterPayload } from './scenes/scene';
 import { TitleScene } from './scenes/titleScene';
 import { VillageScene } from './scenes/villageScene';
+import { AudioSystem } from './systems/audio';
 import { CompanionStore } from './systems/companions';
 import { InputSystem } from './systems/input';
 import { IrisTransition } from './systems/transition';
@@ -26,6 +27,7 @@ export class Game {
   private readonly assets = new AssetLoader();
   private readonly input = new InputSystem();
   private readonly companions = new CompanionStore();
+  private readonly audio = new AudioSystem();
   private readonly transition = new IrisTransition();
   private readonly scenes = new Map<SceneId, Scene>();
   private readonly callbacks: GameCallbacks;
@@ -71,6 +73,7 @@ export class Game {
       assets: this.assets,
       input: this.input,
       companions: this.companions,
+      audio: this.audio,
       transitionTo: (sceneId, payload, focusPos) =>
         this.transitionTo(sceneId, payload, focusPos),
       openPanel: (request) => this.callbacks.onOpenPanel(request),
@@ -107,10 +110,19 @@ export class Game {
     return this.companions;
   }
 
+  public getAudio(): AudioSystem {
+    return this.audio;
+  }
+
+  public getInput(): InputSystem {
+    return this.input;
+  }
+
   public async start(): Promise<void> {
     await loadGameSpriteSheets(this.assets);
 
     this.input.attach();
+    this.audio.attach();
     window.addEventListener('resize', this.handleResize);
     this.canvas.addEventListener('click', this.handleCanvasClick);
     this.resizeCanvasInteger();
@@ -127,6 +139,7 @@ export class Game {
     }
 
     this.activeScene.onEnter();
+    this.audio.setScene(this.activeScene.id);
     this.callbacks.onSceneChange(this.activeScene.id);
 
     this.lastTimestamp = performance.now();
@@ -139,6 +152,7 @@ export class Game {
       this.rafId = null;
     }
     this.input.detach();
+    this.audio.detach();
     window.removeEventListener('resize', this.handleResize);
     this.canvas.removeEventListener('click', this.handleCanvasClick);
   }
@@ -182,10 +196,12 @@ export class Game {
     }
 
     const focus = focusScreenPos ?? this.activeScene.getTransitionFocus();
+    this.audio.playDoor();
     this.transition.start(focus.x, focus.y, () => {
       this.activeScene.onExit();
       this.activeScene = nextScene;
       this.activeScene.onEnter(payload);
+      this.audio.setScene(this.activeScene.id);
       this.callbacks.onSceneChange(this.activeScene.id);
       const nextFocus = this.activeScene.getTransitionFocus();
       return { focusX: nextFocus.x, focusY: nextFocus.y };

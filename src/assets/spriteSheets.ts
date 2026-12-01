@@ -10,6 +10,7 @@ import { Direction, GAME, HairVariant, PLAYER, VILLAGE } from '../constants';
 import { MOUNT_CATALOG, PET_CATALOG } from '../systems/companions';
 import { AssetLoader, SpriteSheetSlice } from './assetLoader';
 
+import ambientCreaturesUrl from './sprites/ambient_creatures.png';
 import companionsFxUrl from './sprites/companions_fx.png';
 import interiorPropsUrl from './sprites/interior_props.png';
 import interiorTilesUrl from './sprites/interior_tiles.png';
@@ -291,6 +292,31 @@ async function loadInteriorSheets(assets: AssetLoader): Promise<void> {
       { key: 'ui.icon.pin', sx: 48, sy: 0, sw: 16, sh: 16 },
       { key: 'ui.icon.house', sx: 64, sy: 0, sw: 16, sh: 16 },
       { key: 'ui.visitedTick', sx: 80, sy: 0, sw: 9, sh: 9 },
+    ]),
+    assets.loadSpriteSheet(ambientCreaturesUrl, [
+      { key: 'ambient.butterfly.coral.0', sx: 0, sy: 0, sw: 12, sh: 12 },
+      { key: 'ambient.butterfly.coral.1', sx: 12, sy: 0, sw: 12, sh: 12 },
+      { key: 'ambient.butterfly.yellow.0', sx: 24, sy: 0, sw: 12, sh: 12 },
+      { key: 'ambient.butterfly.yellow.1', sx: 36, sy: 0, sw: 12, sh: 12 },
+      { key: 'ambient.butterfly.mint.0', sx: 48, sy: 0, sw: 12, sh: 12 },
+      { key: 'ambient.butterfly.mint.1', sx: 60, sy: 0, sw: 12, sh: 12 },
+      { key: 'ambient.bird.left.0', sx: 0, sy: 14, sw: 16, sh: 14 },
+      { key: 'ambient.bird.left.1', sx: 16, sy: 14, sw: 16, sh: 14 },
+      { key: 'ambient.bird.right.0', sx: 32, sy: 14, sw: 16, sh: 14 },
+      { key: 'ambient.bird.right.1', sx: 48, sy: 14, sw: 16, sh: 14 },
+      { key: 'ambient.duck.left.0', sx: 64, sy: 14, sw: 16, sh: 14 },
+      { key: 'ambient.duck.right.0', sx: 80, sy: 14, sw: 16, sh: 14 },
+      { key: 'ambient.chicken.left.0', sx: 0, sy: 30, sw: 16, sh: 16 },
+      { key: 'ambient.chicken.left.1', sx: 16, sy: 30, sw: 16, sh: 16 },
+      { key: 'ambient.chicken.right.0', sx: 32, sy: 30, sw: 16, sh: 16 },
+      { key: 'ambient.chicken.right.1', sx: 48, sy: 30, sw: 16, sh: 16 },
+      { key: 'ambient.slime.0', sx: 64, sy: 30, sw: 16, sh: 16 },
+      { key: 'ambient.slime.1', sx: 80, sy: 30, sw: 16, sh: 16 },
+      { key: 'ambient.cat.0', sx: 0, sy: 48, sw: 16, sh: 16 },
+      { key: 'ambient.cat.1', sx: 16, sy: 48, sw: 16, sh: 16 },
+      { key: 'ambient.mushroom', sx: 32, sy: 48, sw: 12, sh: 12 },
+      { key: 'ambient.petal', sx: 48, sy: 48, sw: 6, sh: 6 },
+      { key: 'ambient.leaf', sx: 56, sy: 48, sw: 6, sh: 6 },
     ]),
   ]);
 }

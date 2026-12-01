@@ -8,6 +8,7 @@
 
 import { AssetLoader } from '../assets/assetLoader';
 import { SceneId } from '../constants';
+import { AudioSystem } from '../systems/audio';
 import { CompanionStore } from '../systems/companions';
 
 const TOTAL_PORTFOLIO_HOUSES = 3;
@@ -38,15 +39,16 @@ const SCENE_LABELS_MAP: Record<SceneId, string> = {
 export class HudController {
   private readonly elements: HudElements;
   private readonly companions: CompanionStore;
+  private readonly audio: AudioSystem;
   private readonly visitedPortfolioHouses = new Set<'about' | 'work' | 'ai'>();
   private currentScene: SceneId = 'title';
   private toastDismissed = false;
-  private muted = false;
   private assets: AssetLoader | null = null;
 
   constructor(
     elements: HudElements,
     companions: CompanionStore,
+    audio: AudioSystem,
     callbacks: {
       onOpenHelp: () => void;
       onOpenClassic: () => void;
@@ -55,16 +57,24 @@ export class HudController {
   ) {
     this.elements = elements;
     this.companions = companions;
+    this.audio = audio;
 
-    this.elements.muteBtn.addEventListener('click', () => {
-      this.muted = !this.muted;
-      this.elements.muteBtn.setAttribute('aria-pressed', String(this.muted));
+    const syncMuteButtonUi = (): void => {
+      const muted = this.audio.isMuted();
+      this.elements.muteBtn.setAttribute('aria-pressed', String(muted));
       this.elements.muteBtn.setAttribute(
         'aria-label',
-        this.muted ? 'Unmute sound' : 'Mute sound',
+        muted ? 'Unmute sound' : 'Mute sound',
       );
-      this.elements.muteBtn.classList.toggle('is-muted', this.muted);
+      this.elements.muteBtn.classList.toggle('is-muted', muted);
       this.syncMuteIcon();
+    };
+
+    syncMuteButtonUi();
+    this.audio.onChange(syncMuteButtonUi);
+    this.elements.muteBtn.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.toggleMute();
     });
     this.elements.helpBtn.addEventListener('click', callbacks.onOpenHelp);
     this.elements.classicToggleBtn.addEventListener('click', callbacks.onOpenClassic);
@@ -144,7 +154,7 @@ export class HudController {
     if (!this.assets) return;
     this.setIcon(
       this.elements.muteBtn,
-      this.muted ? 'ui.icon.sound_off' : 'ui.icon.sound_on',
+      this.audio.isMuted() ? 'ui.icon.sound_off' : 'ui.icon.sound_on',
     );
   }
 

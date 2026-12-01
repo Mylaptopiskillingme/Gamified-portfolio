@@ -113,3 +113,11 @@ All sprite sheets live in `src/assets/sprites/` and are loaded and cached by key
   - `ui.icon.pin` (`48, 0, 16, 16`)
   - `ui.icon.house` (`64, 0, 16, 16`)
   - `ui.visitedTick` (`80, 0, 9, 9`)
+
+
+### 13. Ambient Village & Interior Creatures (`ambient_creatures.png`)
+- **Sheet size:** `96 × 64` px. Slices:
+  - Row `y=0` (`12 × 12` each): `ambient.butterfly.coral.0/1`, `ambient.butterfly.yellow.0/1`, `ambient.butterfly.mint.0/1`
+  - Row `y=14` (`16 × 14` each): `ambient.bird.left.0/1`, `ambient.bird.right.0/1`, `ambient.duck.left.0`, `ambient.duck.right.0`
+  - Row `y=30` (`16 × 16` each): `ambient.chicken.left.0/1`, `ambient.chicken.right.0/1`, `ambient.slime.0/1`
+  - Row `y=48`: `ambient.cat.0/1` (`16 × 16`), `ambient.mushroom` (`12 × 12`), `ambient.petal` (`6 × 6`), `ambient.leaf` (`6 × 6`)

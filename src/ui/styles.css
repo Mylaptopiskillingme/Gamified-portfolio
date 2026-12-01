@@ -1065,3 +1065,215 @@ body {
     transform: none !important;
   }
 }
+
+
+/* --- Responsive Pixel-Art Mobile Touch Controls (Stage 4) --- */
+
+.touch-controls {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 22;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-controls[hidden] {
+  display: none;
+}
+
+.touch-dpad {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 46px);
+  grid-template-rows: repeat(3, 46px);
+  gap: 2px;
+  touch-action: none;
+}
+
+.touch-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.touch-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.touch-dpad-center {
+  grid-column: 2;
+  grid-row: 2;
+  background: var(--warm-cream);
+  border: 2px solid var(--ink);
+  opacity: 0.85;
+}
+
+.touch-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.touch-down {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.touch-actions {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  touch-action: none;
+}
+
+.touch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 0 12px;
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--warm-cream);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--warm-wood),
+    3px 3px 0 var(--ink);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 0.92;
+}
+
+.touch-btn-primary {
+  min-width: 60px;
+  min-height: 60px;
+  font-size: 18px;
+  background: var(--hair-yellow);
+  box-shadow:
+    inset 2px 2px 0 var(--warm-cream),
+    inset -2px -2px 0 var(--hair-yellow-dark),
+    3px 3px 0 var(--ink);
+}
+
+.touch-btn-mount {
+  background: var(--mint-light);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--mint),
+    3px 3px 0 var(--ink);
+}
+
+.touch-btn-secondary {
+  background: var(--lavender);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--deep-lavender),
+    3px 3px 0 var(--ink);
+}
+
+.touch-btn.is-pressed,
+.touch-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow:
+    inset 2px 2px 0 var(--warm-wood),
+    inset -2px -2px 0 var(--white),
+    1px 1px 0 var(--ink);
+  opacity: 1;
+}
+
+.touch-btn[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .hud {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .hud-pill {
+    font-size: 12px;
+    padding: 5px 8px;
+    min-height: 28px;
+  }
+}
+
+
+/* --- Master Volume Controls inside Help Panel (Stage 4 Sub-Phase B) --- */
+
+.panel-audio-box {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: var(--sand);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 2px 2px 0 var(--warm-cream),
+    inset -2px -2px 0 var(--warm-wood);
+  display: grid;
+  gap: 10px;
+}
+
+.panel-audio-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.panel-audio-label {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.panel-audio-value {
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-left: auto;
+}
+
+.panel-audio-mute {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border: 2px solid var(--ink);
+  background: var(--light-stone);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.panel-audio-mute.is-on {
+  background: var(--mint-light);
+}
+
+.panel-audio-mute:focus-visible,
+.panel-volume-slider:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.panel-volume-slider {
+  width: 100%;
+  accent-color: var(--indigo);
+  cursor: pointer;
+  height: 22px;
+}

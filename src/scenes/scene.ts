@@ -7,6 +7,7 @@
 
 import { AssetLoader } from '../assets/assetLoader';
 import { Direction, HairVariant, SceneId } from '../constants';
+import { AudioSystem } from '../systems/audio';
 import { CompanionStore } from '../systems/companions';
 import { InputSystem } from '../systems/input';
 import { PanelRequest } from '../ui/panel';
@@ -26,6 +27,7 @@ export interface SceneContext {
   readonly assets: AssetLoader;
   readonly input: InputSystem;
   readonly companions: CompanionStore;
+  readonly audio: AudioSystem;
   /** Transition to another scene using an iris wipe focused at (focusX, focusY) in screen space. */
   transitionTo(
     sceneId: SceneId,

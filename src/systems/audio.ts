@@ -347,6 +347,12 @@ export class AudioSystem {
     this.playTone(190, 420, 0.11, 'sine', 0.085, 0, 'sfx');
   }
 
+  public playPetHappy(): void {
+    this.playTone(523.25, 523.25, 0.06, 'sine', 0.1, 0, 'sfx');
+    this.playTone(659.25, 659.25, 0.06, 'sine', 0.1, 0.055, 'sfx');
+    this.playTone(783.99, 1046.5, 0.14, 'sine', 0.11, 0.11, 'sfx');
+  }
+
   private ensureContext(): void {
     if (this.ctx) return;
     const AudioCtor =

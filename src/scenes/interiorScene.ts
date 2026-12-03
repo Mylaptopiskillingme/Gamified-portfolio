@@ -78,6 +78,7 @@ export class InteriorScene implements Scene {
   private readonly props: RoomPropPlacement[] = [];
   private readonly solids: Rect[] = [];
   private readonly interactables: Interactable[] = [];
+  private readonly petInteractable: Interactable;
   private readonly visitedIds = new Set<string>();
 
   private returnSpawn: SpawnPoint | undefined;
@@ -147,6 +148,20 @@ export class InteriorScene implements Scene {
       this.buildFarmBarn();
     }
     this.buildDecor();
+
+    this.petInteractable = new Interactable({
+      id: 'pet-following-dog-interior',
+      triggerX: 0,
+      triggerY: 0,
+      promptX: 0,
+      promptY: 0,
+      radius: 24,
+      label: 'Pet E',
+      onInteract: () => {
+        this.petFollower.pet();
+        this.ctx.audio.playPetHappy();
+      },
+    });
   }
 
   /** Non-interactive set dressing: rugs, windows, benches, crates, pegboards, small plants. */
@@ -267,21 +282,38 @@ export class InteriorScene implements Scene {
       return;
     }
 
+    const hasPet = this.ctx.companions.getEquippedPet() !== null;
+    if (hasPet) {
+      const petPos = this.petFollower.getAnchor();
+      this.petInteractable.setAnchor(petPos.x, petPos.y, petPos.x, petPos.promptY);
+    }
+
     const prevInteractable = this.activeInteractable;
+    // Prioritize room props/frames/stalls first; fall back to petting your dog
     this.activeInteractable = findActiveInteractable(
       this.interactables,
       center.x,
       center.y,
     );
+    if (!this.activeInteractable && hasPet) {
+      this.activeInteractable = findActiveInteractable(
+        [this.petInteractable],
+        center.x,
+        center.y,
+      );
+    }
     if (this.activeInteractable && this.activeInteractable !== prevInteractable) {
       this.ctx.audio.playPromptBlip();
     }
     for (const item of this.interactables) {
       item.update(dt, item === this.activeInteractable);
     }
+    this.petInteractable.update(dt, hasPet && this.petInteractable === this.activeInteractable);
 
     if (this.activeInteractable && this.ctx.input.consumeInteract()) {
-      this.ctx.audio.playInteract();
+      if (this.activeInteractable !== this.petInteractable) {
+        this.ctx.audio.playInteract();
+      }
       this.activeInteractable.onInteract();
     }
   }
@@ -417,6 +449,9 @@ export class InteriorScene implements Scene {
     // 5. Interaction prompt bubbles on top
     for (const item of this.interactables) {
       item.renderPrompt(ctx);
+    }
+    if (this.ctx.companions.getEquippedPet()) {
+      this.petInteractable.renderPrompt(ctx);
     }
 
     ctx.restore();

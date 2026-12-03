@@ -1480,3 +1480,171 @@ body.is-playing {
   font-variant-numeric: tabular-nums;
   color: var(--sand);
 }
+
+
+/* --- Floating Pixel-Art Case Study PiP Window --- */
+
+.pip-window {
+  position: fixed;
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  width: min(560px, calc(100vw - 24px));
+  height: min(500px, calc(100dvh - 80px));
+  display: flex;
+  flex-direction: column;
+  background: var(--warm-cream);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 2px 2px 0 var(--white),
+    inset -2px -2px 0 var(--warm-wood),
+    0 0 0 2px var(--lavender),
+    6px 6px 0 var(--indigo);
+  z-index: 65;
+  overflow: hidden;
+}
+
+.pip-window[hidden] {
+  display: none;
+}
+
+.pip-window.is-expanded {
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translateX(-50%);
+  width: min(1320px, calc(100vw - 32px));
+  height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+
+.pip-window.is-minimized {
+  width: min(320px, calc(100vw - 24px));
+  height: auto;
+}
+
+.pip-window.is-minimized .pip-body {
+  display: none;
+}
+
+.pip-window.is-dragging .pip-iframe {
+  pointer-events: none;
+}
+
+.pip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--indigo);
+  color: var(--white);
+  border-bottom: 2px solid var(--ink);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.pip-window.is-dragging .pip-header {
+  cursor: grabbing;
+}
+
+.pip-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pip-badge {
+  flex-shrink: 0;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  background: var(--hair-yellow);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}
+
+.pip-title {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pip-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pip-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 2px 6px;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--warm-cream);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+
+.pip-ctrl-btn:hover {
+  background: var(--lavender);
+}
+
+.pip-ctrl-close:hover {
+  background: var(--coral-light);
+}
+
+.pip-ctrl-btn:focus-visible {
+  outline: 3px solid var(--hair-yellow);
+  outline-offset: 1px;
+}
+
+.pip-body {
+  position: relative;
+  flex: 1;
+  background: var(--white);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pip-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--warm-cream);
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  z-index: 2;
+}
+
+.pip-loading[hidden] {
+  display: none;
+}
+
+.pip-iframe {
+  display: block;
+  width: 1280px;
+  height: 100%;
+  transform-origin: 0 0;
+  border: 0;
+  background: var(--white);
+}

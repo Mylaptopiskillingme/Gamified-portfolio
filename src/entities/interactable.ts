@@ -24,10 +24,10 @@ export interface InteractableConfig {
 
 export class Interactable {
   public readonly id: string;
-  public readonly triggerX: number;
-  public readonly triggerY: number;
-  public readonly promptX: number;
-  public readonly promptY: number;
+  public triggerX: number;
+  public triggerY: number;
+  public promptX: number;
+  public promptY: number;
   public readonly radius: number;
   public readonly label: string;
   public readonly onInteract: () => void;
@@ -45,6 +45,18 @@ export class Interactable {
     this.radius = config.radius ?? INTERACT.DEFAULT_RADIUS;
     this.label = config.label ?? 'Press E';
     this.onInteract = config.onInteract;
+  }
+
+  public setAnchor(
+    triggerX: number,
+    triggerY: number,
+    promptX: number,
+    promptY: number,
+  ): void {
+    this.triggerX = triggerX;
+    this.triggerY = triggerY;
+    this.promptX = promptX;
+    this.promptY = promptY;
   }
 
   public distanceSqTo(px: number, py: number): number {
@@ -95,15 +107,16 @@ export class Interactable {
       this.promptY - INTERACT.PROMPT_OFFSET_Y + riseOffset + bobOffset,
     );
 
-    const isPressE = this.label.toUpperCase() === 'PRESS E';
-    const prefix = isPressE ? 'PRESS' : this.label;
+    const upperLabel = this.label.toUpperCase();
+    const hasEKeycap = upperLabel.endsWith(' E');
+    const prefix = hasEKeycap ? upperLabel.slice(0, -2) : this.label;
     const { width: prefixW } = measurePixelText(prefix, {
       font: '4x5',
       scale: 1,
       spacing: 1,
     });
-    const keycapW = isPressE ? 9 : 0;
-    const contentW = isPressE ? prefixW + 3 + keycapW : prefixW;
+    const keycapW = hasEKeycap ? 9 : 0;
+    const contentW = hasEKeycap ? prefixW + 3 + keycapW : prefixW;
     const boxW = contentW + 8;
     const boxH = 13;
     const boxX = Math.round(cx - boxW / 2);
@@ -131,9 +144,9 @@ export class Interactable {
     ctx.fillStyle = PALETTE.WARM_CREAM;
     ctx.fillRect(cx - 1, boxY + boxH, 2, 1);
 
-    if (isPressE) {
+    if (hasEKeycap) {
       const textX = boxX + 4;
-      drawPixelText(ctx, 'PRESS', textX, boxY + 4, {
+      drawPixelText(ctx, prefix, textX, boxY + 4, {
         color: PALETTE.INK,
         font: '4x5',
         scale: 1,

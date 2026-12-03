@@ -19,6 +19,7 @@ import {
 } from '../content';
 import { AudioSystem } from '../systems/audio';
 import { CompanionStore, MountDef, PetDef } from '../systems/companions';
+import { openCaseStudyPip } from './caseStudyPip';
 
 export type PanelRequest =
   | { readonly kind: 'about'; readonly section: AboutSection }
@@ -435,14 +436,16 @@ export class PanelManager {
         ? '← / → switch images · Esc closes'
         : 'Press Esc to return to gallery';
 
-    const link = document.createElement('a');
-    link.className = 'btn-primary';
-    link.href = project.caseStudyUrl;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = 'View full case study ↗';
+    const pipBtn = document.createElement('button');
+    pipBtn.type = 'button';
+    pipBtn.className = 'btn-primary';
+    pipBtn.textContent = 'View full case study';
+    pipBtn.addEventListener('click', () => {
+      this.close();
+      openCaseStudyPip(project);
+    });
 
-    actions.append(hint, link);
+    actions.append(hint, pipBtn);
     root.append(body, actions);
 
     const onKey = (event: KeyboardEvent): void => {

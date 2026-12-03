@@ -7,6 +7,7 @@
  */
 
 import { CONTENT } from '../content';
+import { openCaseStudyPip } from './caseStudyPip';
 
 export function renderClassicPortfolio(
   container: HTMLElement,
@@ -131,14 +132,15 @@ export function renderClassicPortfolio(
     const outcome = document.createElement('p');
     outcome.innerHTML = `<strong>Outcome:</strong> ${escapeHtml(project.outcome)}`;
 
-    const link = document.createElement('a');
-    link.className = 'btn-primary';
-    link.href = project.caseStudyUrl;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = 'View full case study ↗';
+    const pipBtn = document.createElement('button');
+    pipBtn.type = 'button';
+    pipBtn.className = 'btn-primary';
+    pipBtn.textContent = 'View full case study';
+    pipBtn.addEventListener('click', () => {
+      openCaseStudyPip(project);
+    });
 
-    cardBody.append(title, meta, summary, problem, outcome, link);
+    cardBody.append(title, meta, summary, problem, outcome, pipBtn);
     card.append(cardBody);
     projectGrid.append(card);
   }

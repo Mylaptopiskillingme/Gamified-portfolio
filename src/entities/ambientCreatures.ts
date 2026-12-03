@@ -13,6 +13,7 @@
 
 import { AssetLoader } from '../assets/assetLoader';
 import { moveWithCollision, Rect, WorldBounds } from '../systems/collision';
+import { HeartFx } from './heartFx';
 import { YSortable } from './prop';
 
 type ButterflyColor = 'coral' | 'yellow' | 'mint';
@@ -115,6 +116,8 @@ export class AmbientCreatures {
   private readonly butterflies: Butterfly[] = [];
   private readonly duck: PondDuck;
   private readonly mushrooms: readonly { x: number; y: number }[];
+  private readonly llamaHearts = new HeartFx();
+  private llamaHappyTimer = 0;
   private rngState = 1337;
 
   constructor() {
@@ -201,6 +204,27 @@ export class AmbientCreatures {
       { x: 184, y: 122 },
       { x: 342, y: 272 },
     ];
+  }
+
+  public getLlamaAnchor(): { x: number; y: number; promptY: number } {
+    return {
+      x: this.llama.x + 14,
+      y: this.llama.y + 22,
+      promptY: this.llama.y + 6,
+    };
+  }
+
+  /** Play a joyful hop and burst of pixel hearts when the player pets the village llama. */
+  public petLlama(): void {
+    this.llamaHappyTimer = 0.48;
+    this.llama.state = 'look';
+    this.llama.facing = 'down';
+    this.llamaHearts.spawnBurst(this.llama.x + 14, this.llama.y + 4);
+  }
+
+  public tickHearts(dt: number): void {
+    this.llamaHappyTimer = Math.max(0, this.llamaHappyTimer - dt);
+    this.llamaHearts.update(dt);
   }
 
   public update(
@@ -440,14 +464,19 @@ export class AmbientCreatures {
         render: (ctx, assets) => {
           const lx = Math.round(l.x);
           const ly = Math.round(l.y);
+          const hop =
+            this.llamaHappyTimer > 0
+              ? Math.round(Math.sin((this.llamaHappyTimer / 0.48) * Math.PI) * 4)
+              : 0;
           assets.draw(ctx, 'mount.shadow', lx + 2, ly + 22);
           if (l.facing === 'down') {
-            assets.draw(ctx, 'mount.llama.down.0', lx, ly);
-            assets.draw(ctx, 'mount.llama.down.head', lx, ly);
+            assets.draw(ctx, 'mount.llama.down.0', lx, ly - hop);
+            assets.draw(ctx, 'mount.llama.down.head', lx, ly - hop);
           } else {
             const frame = l.state === 'walk' ? Math.floor(l.walkPhase) % 2 : 0;
-            assets.draw(ctx, `mount.llama.${l.facing}.${frame}`, lx, ly);
+            assets.draw(ctx, `mount.llama.${l.facing}.${frame}`, lx, ly - hop);
           }
+          this.llamaHearts.render(ctx);
         },
       });
     }

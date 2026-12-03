@@ -132,6 +132,8 @@ export class VillageScene implements Scene {
   private readonly props: StaticProp[] = [];
   private readonly solids: Rect[] = [];
   private readonly interactables: Interactable[] = [];
+  private readonly llamaInteractable: Interactable;
+  private readonly petInteractable: Interactable;
   private readonly coins: CollectibleCoin[] = [];
   private readonly bounds: WorldBounds = {
     minX: GAME.TILE_SIZE,
@@ -152,6 +154,34 @@ export class VillageScene implements Scene {
     this.buildTileMap();
     this.buildWorldProps();
     this.buildCoins();
+
+    this.llamaInteractable = new Interactable({
+      id: 'pet-village-llama',
+      triggerX: 0,
+      triggerY: 0,
+      promptX: 0,
+      promptY: 0,
+      radius: 28,
+      label: 'Pet E',
+      onInteract: () => {
+        this.ambient.petLlama();
+        this.ctx.audio.playPetHappy();
+      },
+    });
+
+    this.petInteractable = new Interactable({
+      id: 'pet-following-dog',
+      triggerX: 0,
+      triggerY: 0,
+      promptX: 0,
+      promptY: 0,
+      radius: 26,
+      label: 'Pet E',
+      onInteract: () => {
+        this.petFollower.pet();
+        this.ctx.audio.playPetHappy();
+      },
+    });
   }
 
   public onEnter(payload?: SceneEnterPayload): void {
@@ -278,12 +308,36 @@ export class VillageScene implements Scene {
       }
     }
 
+    // Always update llama heart bursts even in reduced motion
+    this.ambient.tickHearts(dt);
+
+    // Sync dynamic anchors for petting the llama and your equipped dog
+    const llamaPos = this.ambient.getLlamaAnchor();
+    this.llamaInteractable.setAnchor(llamaPos.x, llamaPos.y, llamaPos.x, llamaPos.promptY);
+
+    const hasPet = this.ctx.companions.getEquippedPet() !== null;
+    if (hasPet) {
+      const petPos = this.petFollower.getAnchor();
+      this.petInteractable.setAnchor(petPos.x, petPos.y, petPos.x, petPos.promptY);
+    }
+
     const prevInteractable = this.activeInteractable;
+    // Prioritize doors & signposts first; fall back to petting llama or dog
     this.activeInteractable = findActiveInteractable(
       this.interactables,
       center.x,
       center.y,
     );
+    if (!this.activeInteractable) {
+      const critters: Interactable[] = [this.llamaInteractable];
+      if (hasPet) critters.push(this.petInteractable);
+      this.activeInteractable = findActiveInteractable(
+        critters,
+        center.x,
+        center.y,
+      );
+    }
+
     if (this.activeInteractable && this.activeInteractable !== prevInteractable) {
       this.ctx.audio.playPromptBlip();
     }
@@ -291,9 +345,16 @@ export class VillageScene implements Scene {
     for (const item of this.interactables) {
       item.update(dt, item === this.activeInteractable);
     }
+    this.llamaInteractable.update(dt, this.llamaInteractable === this.activeInteractable);
+    this.petInteractable.update(dt, hasPet && this.petInteractable === this.activeInteractable);
 
     if (this.activeInteractable && this.ctx.input.consumeInteract()) {
-      this.ctx.audio.playInteract();
+      const isCritter =
+        this.activeInteractable === this.llamaInteractable ||
+        this.activeInteractable === this.petInteractable;
+      if (!isCritter) {
+        this.ctx.audio.playInteract();
+      }
       this.activeInteractable.onInteract();
     }
   }
@@ -413,6 +474,10 @@ export class VillageScene implements Scene {
     // 3. Interaction prompt bubbles
     for (const item of this.interactables) {
       item.renderPrompt(ctx);
+    }
+    this.llamaInteractable.renderPrompt(ctx);
+    if (this.ctx.companions.getEquippedPet()) {
+      this.petInteractable.renderPrompt(ctx);
     }
 
     ctx.restore();

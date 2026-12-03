@@ -10,6 +10,7 @@ import { AssetLoader } from '../assets/assetLoader';
 import { COMPANIONS, Direction } from '../constants';
 import { moveWithCollision, Rect, WorldBounds } from '../systems/collision';
 import { PetId } from '../systems/companions';
+import { HeartFx } from './heartFx';
 import { YSortable } from './prop';
 
 const PET_WIDTH = 20;
@@ -35,9 +36,26 @@ export class PetFollower implements YSortable {
   private animTimer = 0;
   private isMoving = false;
   private activePetId: PetId | null = null;
+  private happyTimer = 0;
+  private readonly hearts = new HeartFx();
 
   public setPetId(petId: PetId | null): void {
     this.activePetId = petId;
+  }
+
+  public getAnchor(): { x: number; y: number; promptY: number } {
+    return {
+      x: this.x + PET_WIDTH / 2,
+      y: this.y + PET_HEIGHT - 2,
+      promptY: this.y + 2,
+    };
+  }
+
+  /** Play a joyful hop and burst of pixel hearts when the player pets the dog. */
+  public pet(): void {
+    if (!this.activePetId) return;
+    this.happyTimer = 0.45;
+    this.hearts.spawnBurst(this.x + PET_WIDTH / 2, this.y);
   }
 
   /** Place the pet cleanly grounded beside/behind the player on scene entry. */
@@ -64,6 +82,9 @@ export class PetFollower implements YSortable {
     bounds: WorldBounds,
   ): void {
     if (!this.activePetId) return;
+
+    this.happyTimer = Math.max(0, this.happyTimer - dt);
+    this.hearts.update(dt);
 
     // Target point trails behind the player's facing direction
     let offsetX = 0;
@@ -161,9 +182,20 @@ export class PetFollower implements YSortable {
         ? 1
         : 0;
 
+    const hopOffset =
+      this.happyTimer > 0
+        ? Math.round(Math.sin((this.happyTimer / 0.45) * Math.PI) * 4)
+        : 0;
+
     // Grounded contact shadow directly underneath bottom-aligned paws (row 17)
     assets.draw(ctx, 'pet.shadow', drawX + 2, drawY + PET_HEIGHT - 4);
-    assets.draw(ctx, `pet.${this.activePetId}.${this.facing}.${frame}`, drawX, drawY);
+    assets.draw(
+      ctx,
+      `pet.${this.activePetId}.${this.facing}.${this.happyTimer > 0 ? 1 : frame}`,
+      drawX,
+      drawY - hopOffset,
+    );
+    this.hearts.render(ctx);
   }
 }
 

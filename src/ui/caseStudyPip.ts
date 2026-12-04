@@ -10,9 +10,16 @@ import { ProjectContent } from '../content';
 
 const DESKTOP_IFRAME_WIDTH = 1280;
 
+export interface PipWindowOptions {
+  readonly url: string;
+  readonly title: string;
+  readonly badge?: string;
+}
+
 class CaseStudyPipManager {
   private container: HTMLElement | null = null;
   private bodyEl: HTMLElement | null = null;
+  private badgeEl: HTMLElement | null = null;
   private titleEl: HTMLElement | null = null;
   private iframeEl: HTMLIFrameElement | null = null;
   private loadingEl: HTMLElement | null = null;
@@ -40,26 +47,42 @@ class CaseStudyPipManager {
     }
   };
 
-  public open(project: ProjectContent): void {
+  public openUrl(options: PipWindowOptions): void {
     this.ensureDom();
-    if (!this.container || !this.titleEl || !this.iframeEl || !this.loadingEl) {
+    if (
+      !this.container ||
+      !this.badgeEl ||
+      !this.titleEl ||
+      !this.iframeEl ||
+      !this.loadingEl
+    ) {
       return;
     }
 
-    this.titleEl.textContent = project.title;
+    this.badgeEl.textContent = options.badge ?? 'CASE STUDY';
+    this.titleEl.textContent = options.title;
     this.isOpen = true;
     this.isMinimized = false;
     this.isExpanded = true;
     this.resetPosition();
     this.syncClasses();
 
+    this.loadingEl.textContent = `Loading ${options.title}...`;
     this.loadingEl.hidden = false;
-    this.iframeEl.src = project.caseStudyUrl;
-    this.iframeEl.title = `${project.title} — Full Case Study`;
+    this.iframeEl.src = options.url;
+    this.iframeEl.title = options.title;
 
     this.container.hidden = false;
     this.syncIframeScale();
     window.addEventListener('keydown', this.handleKeyDown, true);
+  }
+
+  public open(project: ProjectContent): void {
+    this.openUrl({
+      url: project.caseStudyUrl,
+      title: project.title,
+      badge: 'CASE STUDY',
+    });
   }
 
   public close(): void {
@@ -206,6 +229,7 @@ class CaseStudyPipManager {
 
     this.container = win;
     this.bodyEl = body;
+    this.badgeEl = badge;
     this.titleEl = title;
     this.iframeEl = iframe;
     this.loadingEl = loading;
@@ -271,6 +295,10 @@ const pipManager = new CaseStudyPipManager();
 
 export function openCaseStudyPip(project: ProjectContent): void {
   pipManager.open(project);
+}
+
+export function openUrlPip(options: PipWindowOptions): void {
+  pipManager.openUrl(options);
 }
 
 export function closeCaseStudyPip(): void {

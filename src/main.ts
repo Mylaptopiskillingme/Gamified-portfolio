@@ -9,6 +9,7 @@
 import './ui/styles.css';
 import { CONTENT } from './content';
 import { Game } from './game';
+import { openUrlPip } from './ui/caseStudyPip';
 import { HudController } from './ui/hud';
 import { PanelManager } from './ui/panel';
 import { TouchControls } from './ui/touchControls';
@@ -148,7 +149,13 @@ async function bootstrap(): Promise<void> {
         panel.open({ kind: 'controls' });
       },
       onOpenClassic: () => {
-        void setClassicMode(true);
+        panel.close();
+        game.getAudio().playPanelOpen();
+        openUrlPip({
+          url: 'https://skandhaguhan.framer.website/',
+          title: 'Skandha Guhan — Classic Portfolio',
+          badge: 'PORTFOLIO',
+        });
       },
       onOpenContact: () => {
         if (contactSection) {

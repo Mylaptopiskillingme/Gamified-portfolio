@@ -1655,13 +1655,13 @@ body.is-playing {
 .title-actions {
   position: fixed;
   left: 50%;
-  top: 71%;
+  top: 75%;
   transform: translate(-50%, -50%);
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   align-items: stretch;
-  gap: 28px;
-  max-width: calc(100vw - 48px);
+  gap: 32px;
+  max-width: calc(100vw - 40px);
   width: max-content;
   z-index: 21;
 }
@@ -1674,53 +1674,53 @@ body.is-playing {
   width: 100%;
   text-align: center;
   font-family: var(--font-heading);
-  font-size: clamp(16px, 1.8vw, 22px);
+  font-size: clamp(18px, 2.15vw, 25px);
   font-weight: 700;
   letter-spacing: 0.03em;
-  padding: 14px 26px;
-  min-height: 52px;
+  padding: 18px 34px;
+  min-height: 64px;
   color: var(--ink);
   border: 3px solid var(--ink);
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 90ms ease, background-color 90ms ease;
+  transition: transform 90ms ease, background-color 90ms ease, box-shadow 90ms ease;
 }
 
 .title-cta-play {
   background: var(--hair-yellow);
   box-shadow:
-    inset 3px 3px 0 var(--warm-cream),
-    inset -3px -3px 0 var(--hair-yellow-dark),
-    0 0 0 2px var(--white),
-    5px 5px 0 var(--ink);
+    inset 4px 4px 0 var(--warm-cream),
+    inset -4px -4px 0 var(--hair-yellow-dark),
+    0 0 0 3px var(--white),
+    7px 7px 0 var(--ink);
 }
 
 .title-cta-play:hover {
   background: var(--mint-light);
   box-shadow:
-    inset 3px 3px 0 var(--white),
-    inset -3px -3px 0 var(--mint),
-    0 0 0 2px var(--white),
-    6px 6px 0 var(--ink);
+    inset 4px 4px 0 var(--white),
+    inset -4px -4px 0 var(--mint),
+    0 0 0 3px var(--white),
+    8px 8px 0 var(--ink);
   transform: translate(-1px, -2px);
 }
 
 .title-cta-classic {
   background: var(--lavender);
   box-shadow:
-    inset 3px 3px 0 var(--white),
-    inset -3px -3px 0 var(--deep-lavender),
-    0 0 0 2px var(--white),
-    5px 5px 0 var(--ink);
+    inset 4px 4px 0 var(--white),
+    inset -4px -4px 0 var(--deep-lavender),
+    0 0 0 3px var(--white),
+    7px 7px 0 var(--ink);
 }
 
 .title-cta-classic:hover {
   background: var(--warm-cream);
   box-shadow:
-    inset 3px 3px 0 var(--white),
-    inset -3px -3px 0 var(--warm-wood),
-    0 0 0 2px var(--white),
-    6px 6px 0 var(--ink);
+    inset 4px 4px 0 var(--white),
+    inset -4px -4px 0 var(--warm-wood),
+    0 0 0 3px var(--white),
+    8px 8px 0 var(--ink);
   transform: translate(-1px, -2px);
 }
 

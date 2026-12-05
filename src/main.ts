@@ -98,10 +98,12 @@ async function bootstrap(): Promise<void> {
   });
 
   const syncPauseState = (): void => {
-    const paused = isClassicMode || panel.isOpen();
+    const isPanelOpen = panel.isOpen();
+    const paused = isClassicMode || isPanelOpen;
+    game.setPanelOpen(isPanelOpen);
     game.setPaused(paused);
     touchControls.setPaused(paused);
-    game.getAudio().setPanelDuck(panel.isOpen());
+    game.getAudio().setPanelDuck(isPanelOpen);
   };
 
   const panel = new PanelManager(
@@ -143,8 +145,8 @@ async function bootstrap(): Promise<void> {
   };
 
   const contactSection =
-    CONTENT.about.sections.find((s) => s.contentKind === 'contact') ??
-    CONTENT.about.sections[0];
+    CONTENT.about.roomSections.find((s) => s.contentKind === 'contact') ??
+    CONTENT.about.roomSections[0];
 
   const hud = new HudController(
     {

@@ -40,6 +40,7 @@ export class Game {
   private lastTimestamp = 0;
   private accumulator = 0;
   private paused = false;
+  private panelOpen = false;
   private tabHidden = false;
 
   private readonly handleResize = (): void => {
@@ -96,6 +97,7 @@ export class Game {
       transitionTo: (sceneId, payload, focusPos) =>
         this.transitionTo(sceneId, payload, focusPos),
       openPanel: (request) => this.callbacks.onOpenPanel(request),
+      isPanelOpen: () => this.panelOpen,
       getHairVariant: () => this.hairVariant,
       setHairVariant: (variant) => {
         this.hairVariant = variant;
@@ -178,6 +180,11 @@ export class Game {
     window.removeEventListener('resize', this.handleResize);
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     this.canvas.removeEventListener('click', this.handleCanvasClick);
+  }
+
+  /** Track whether an HTML modal panel is currently open (used by scenes to hide prop labels). */
+  public setPanelOpen(open: boolean): void {
+    this.panelOpen = open;
   }
 
   /** Pause/resume simulation & input (e.g., when a Panel or Classic view is open). */

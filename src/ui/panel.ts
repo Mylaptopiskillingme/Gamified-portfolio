@@ -12,6 +12,7 @@
 import { AssetLoader } from '../assets/assetLoader';
 import { COMPANIONS, PALETTE } from '../constants';
 import {
+  AboutFactIcon,
   AboutSection,
   AiWorkflowStage,
   CONTENT,
@@ -112,9 +113,10 @@ export class PanelManager {
     this.previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-    const { accent, content, onKey } = this.buildContent(request);
+    const { accent, content, onKey, wideStory } = this.buildContent(request);
     this.extraKeyHandler = onKey ?? null;
 
+    this.dialog.classList.toggle('panel-dialog--story', Boolean(wideStory));
     this.dialog.style.setProperty('--panel-accent', accent);
     this.dialog.replaceChildren(content);
 
@@ -171,12 +173,14 @@ export class PanelManager {
     accent: string;
     content: HTMLElement;
     onKey?: (event: KeyboardEvent) => void;
+    wideStory?: boolean;
   } {
     switch (request.kind) {
       case 'about':
         return {
           accent: PALETTE.CORAL,
           content: this.renderAboutSection(request.section),
+          wideStory: request.section.contentKind === 'bio',
         };
       case 'project': {
         const result = this.renderProjectPanel(request.project);
@@ -254,17 +258,7 @@ export class PanelManager {
     body.className = 'panel-body';
 
     if (section.contentKind === 'bio') {
-      const quote = document.createElement('p');
-      quote.className = 'panel-lead';
-      quote.textContent = about.heroSubcopy;
-      body.append(quote);
-
-      for (const paragraph of about.bio) {
-        const p = document.createElement('p');
-        p.className = 'panel-copy';
-        p.textContent = paragraph;
-        body.append(p);
-      }
+      return this.renderMyStoryPanel(section);
     } else if (section.contentKind === 'skills-tools') {
       body.append(
         this.createTagBlock('Skills', about.skills),
@@ -343,6 +337,292 @@ export class PanelManager {
 
     root.append(body);
     return root;
+  }
+
+  /** Redesigned two-column "My Story" panel (About Me). */
+  private renderMyStoryPanel(section: AboutSection): HTMLElement {
+    const { about } = CONTENT;
+    const root = document.createElement('div');
+    root.className = 'story-panel';
+    root.append(this.createHeader(section.panelTitle, section.subtitle, 'ABOUT ME'));
+
+    const layout = document.createElement('div');
+    layout.className = 'story-layout';
+
+    // --- Left Column: Framed Portrait Placeholder + Quick Facts Inventory Row ---
+    const sidebar = document.createElement('aside');
+    sidebar.className = 'story-sidebar';
+    sidebar.setAttribute('aria-label', 'Portrait and quick facts');
+
+    const portraitCard = document.createElement('figure');
+    portraitCard.className = 'story-portrait-frame';
+
+    const portraitBox = document.createElement('div');
+    portraitBox.className = 'story-portrait-canvas';
+    if (about.portrait.src) {
+      const img = document.createElement('img');
+      img.className = 'story-portrait-img';
+      img.src = about.portrait.src;
+      img.alt = about.portrait.alt;
+      portraitBox.append(img);
+    } else {
+      const placeholder = this.createPortraitPlaceholderSvg();
+      placeholder.setAttribute('aria-hidden', 'true');
+      const placeholderTag = document.createElement('span');
+      placeholderTag.className = 'story-portrait-tag';
+      placeholderTag.textContent = 'SKANDHA';
+      portraitBox.setAttribute('role', 'img');
+      portraitBox.setAttribute('aria-label', about.portrait.alt);
+      portraitBox.append(placeholder, placeholderTag);
+    }
+
+    const caption = document.createElement('figcaption');
+    caption.className = 'story-portrait-caption';
+    caption.textContent = about.portrait.caption;
+
+    portraitCard.append(portraitBox, caption);
+
+    const factsWrap = document.createElement('div');
+    factsWrap.className = 'story-facts';
+
+    const factsHeading = document.createElement('h3');
+    factsHeading.className = 'story-section-label';
+    factsHeading.textContent = 'Quick Facts';
+
+    const inventory = document.createElement('ul');
+    inventory.className = 'story-inventory';
+    inventory.setAttribute('aria-label', 'Quick facts inventory');
+
+    for (const fact of about.facts) {
+      const slot = document.createElement('li');
+      slot.className = 'story-inv-slot';
+      slot.title = fact.label;
+
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'story-inv-icon';
+      iconWrap.setAttribute('aria-hidden', 'true');
+      iconWrap.append(this.createPixelFactIcon(fact.icon));
+
+      const label = document.createElement('span');
+      label.className = 'story-inv-label';
+      label.textContent = fact.label;
+
+      slot.append(iconWrap, label);
+      inventory.append(slot);
+    }
+
+    factsWrap.append(factsHeading, inventory);
+    sidebar.append(portraitCard, factsWrap);
+
+    // --- Right Column: Hero Quote + 3 Labelled Sections ---
+    const main = document.createElement('div');
+    main.className = 'story-main';
+
+    const heroQuote = document.createElement('blockquote');
+    heroQuote.className = 'story-hero-quote';
+    heroQuote.textContent = `“${about.heroSubcopy}”`;
+    main.append(heroQuote);
+
+    const sectionsWrap = document.createElement('div');
+    sectionsWrap.className = 'story-sections';
+
+    for (const item of about.sections) {
+      const sec = document.createElement('section');
+      sec.className = 'story-section';
+
+      const label = document.createElement('h3');
+      label.className = 'story-section-label';
+      label.textContent = item.label;
+
+      const p = document.createElement('p');
+      p.className = 'story-copy';
+      for (const seg of item.segments) {
+        if (seg.strong) {
+          const strong = document.createElement('strong');
+          strong.className = 'story-strong';
+          strong.textContent = seg.text;
+          p.append(strong);
+        } else {
+          p.append(document.createTextNode(seg.text));
+        }
+      }
+
+      sec.append(label, p);
+      sectionsWrap.append(sec);
+    }
+
+    main.append(sectionsWrap);
+    layout.append(sidebar, main);
+    root.append(layout);
+
+    // --- Footer: Progress Dots + Esc hint + Next: Skills → ---
+    const footer = document.createElement('footer');
+    footer.className = 'story-footer';
+
+    const dotsNav = document.createElement('nav');
+    dotsNav.className = 'story-dots';
+    dotsNav.setAttribute('aria-label', 'About Me sections');
+
+    const roomSections = about.roomSections;
+    const currentIndex = Math.max(
+      0,
+      roomSections.findIndex((s) => s.id === section.id),
+    );
+
+    roomSections.forEach((roomSec, index) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'story-dot';
+      if (index === currentIndex) {
+        dot.classList.add('is-active');
+        dot.setAttribute('aria-current', 'step');
+      }
+      dot.setAttribute('aria-label', `${index + 1} of ${roomSections.length}: ${roomSec.panelTitle}`);
+      dot.title = roomSec.panelTitle;
+      dot.addEventListener('click', () => {
+        if (roomSec.id === section.id) return;
+        this.audio.playSelect();
+        this.open({ kind: 'about', section: roomSec });
+      });
+      dotsNav.append(dot);
+    });
+
+    const footerRight = document.createElement('div');
+    footerRight.className = 'story-footer-actions';
+
+    const escHint = document.createElement('span');
+    escHint.className = 'story-esc-hint';
+    const kbd = document.createElement('kbd');
+    kbd.textContent = 'Esc';
+    escHint.append(kbd, document.createTextNode(' to close'));
+
+    const nextSection = roomSections[currentIndex + 1] ?? roomSections[1];
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'btn-primary story-next-btn';
+    nextBtn.textContent = 'Next: Skills →';
+    if (nextSection) {
+      nextBtn.addEventListener('click', () => {
+        this.audio.playInteract();
+        this.open({ kind: 'about', section: nextSection });
+      });
+    }
+
+    footerRight.append(escHint, nextBtn);
+    footer.append(dotsNav, footerRight);
+    root.append(footer);
+
+    return root;
+  }
+
+  private createPortraitPlaceholderSvg(): SVGSVGElement {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', '96');
+    svg.setAttribute('height', '96');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.classList.add('story-portrait-svg');
+
+    const rects: readonly [number, number, number, number, string][] = [
+      // Soft twilight pixel sky backdrop
+      [0, 0, 16, 16, PALETTE.INK],
+      [1, 2, 1, 1, PALETTE.HAIR_YELLOW],
+      [13, 1, 1, 1, PALETTE.LAVENDER],
+      [14, 5, 1, 1, PALETTE.WARM_CREAM],
+      // Hair & beanie accent
+      [5, 2, 6, 2, PALETTE.CORAL],
+      [4, 4, 8, 1, PALETTE.CORAL_SHADOW],
+      // Chibi head & eyes
+      [5, 5, 6, 5, PALETTE.WARM_CREAM],
+      [6, 7, 1, 1, PALETTE.INK],
+      [9, 7, 1, 1, PALETTE.INK],
+      [5, 8, 1, 1, PALETTE.CORAL_LIGHT],
+      [10, 8, 1, 1, PALETTE.CORAL_LIGHT],
+      // Shoulders & hoodie
+      [3, 11, 10, 5, PALETTE.LAVENDER],
+      [5, 11, 6, 5, PALETTE.DEEP_LAVENDER],
+      [7, 11, 2, 2, PALETTE.WARM_CREAM],
+    ];
+
+    for (const [x, y, w, h, fill] of rects) {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', String(x));
+      r.setAttribute('y', String(y));
+      r.setAttribute('width', String(w));
+      r.setAttribute('height', String(h));
+      r.setAttribute('fill', fill);
+      svg.append(r);
+    }
+    return svg;
+  }
+
+  private createPixelFactIcon(kind: AboutFactIcon): SVGSVGElement {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('width', '28');
+    svg.setAttribute('height', '28');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+
+    const iconRects: Record<AboutFactIcon, readonly [number, number, number, number, string][]> = {
+      // Pixel airplane
+      travel: [
+        [5, 1, 2, 9, PALETTE.INDIGO],
+        [1, 5, 10, 2, PALETTE.INDIGO_LIGHT],
+        [4, 9, 4, 2, PALETTE.INDIGO_SHADOW],
+        [5, 2, 2, 2, PALETTE.WHITE],
+      ],
+      // Pixel red/coral car
+      car: [
+        [3, 3, 6, 3, PALETTE.CORAL],
+        [4, 4, 4, 2, PALETTE.POND_SHIMMER],
+        [1, 6, 10, 3, PALETTE.CORAL_SHADOW],
+        [2, 6, 8, 2, PALETTE.CORAL],
+        [2, 7, 1, 1, PALETTE.HAIR_YELLOW],
+        [9, 7, 1, 1, PALETTE.HAIR_YELLOW],
+        [2, 9, 2, 2, PALETTE.INK],
+        [8, 9, 2, 2, PALETTE.INK],
+      ],
+      // Pixel paw print
+      animal: [
+        [2, 3, 2, 2, PALETTE.BARK],
+        [5, 2, 2, 2, PALETTE.BARK],
+        [8, 3, 2, 2, PALETTE.BARK],
+        [3, 6, 6, 4, PALETTE.DEEP_TIMBER],
+        [4, 7, 4, 2, PALETTE.BARK],
+      ],
+      // Pixel football / soccer ball
+      football: [
+        [3, 2, 6, 8, PALETTE.INK],
+        [2, 3, 8, 6, PALETTE.INK],
+        [3, 3, 6, 6, PALETTE.WHITE],
+        [5, 5, 2, 2, PALETTE.INK],
+        [3, 3, 2, 1, PALETTE.INK],
+        [7, 3, 2, 1, PALETTE.INK],
+        [3, 8, 2, 1, PALETTE.INK],
+        [7, 8, 2, 1, PALETTE.INK],
+      ],
+      // Pixel burger / food
+      food: [
+        [2, 2, 8, 3, PALETTE.HAIR_YELLOW_DARK],
+        [3, 2, 6, 2, PALETTE.HAIR_YELLOW],
+        [1, 5, 10, 1, PALETTE.LUSH_GREEN],
+        [2, 6, 8, 2, PALETTE.CORAL_SHADOW],
+        [2, 8, 8, 2, PALETTE.WARM_WOOD],
+      ],
+    };
+
+    for (const [x, y, w, h, fill] of iconRects[kind]) {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', String(x));
+      r.setAttribute('y', String(y));
+      r.setAttribute('width', String(w));
+      r.setAttribute('height', String(h));
+      r.setAttribute('fill', fill);
+      svg.append(r);
+    }
+    return svg;
   }
 
   /* --- 2. My Work Project Preview + Key Image Carousel --- */

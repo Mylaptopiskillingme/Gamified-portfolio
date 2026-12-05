@@ -36,6 +36,8 @@ export interface SceneContext {
   ): void;
   /** Open the reusable HTML overlay Panel for any room prop, project, or shop item. */
   openPanel(request: PanelRequest): void;
+  /** True while any modal Panel overlay is open above the canvas. */
+  isPanelOpen(): boolean;
   getHairVariant(): HairVariant;
   setHairVariant(variant: HairVariant): void;
 }

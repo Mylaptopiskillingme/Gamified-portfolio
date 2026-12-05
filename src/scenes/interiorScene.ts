@@ -377,21 +377,23 @@ export class InteriorScene implements Scene {
     );
 
     const exitCx = Math.round(this.doorMatRect.x + this.doorMatRect.w / 2);
-    const exitW = measurePixelText('EXIT', { font: '4x5', scale: 1, spacing: 1 }).width;
-    ctx.fillStyle = PALETTE.INK;
-    ctx.fillRect(
-      Math.round(exitCx - exitW / 2) - 3,
-      this.bounds.maxY + 2,
-      exitW + 6,
-      9,
-    );
-    drawPixelText(ctx, 'EXIT', exitCx, this.bounds.maxY + 4, {
-      color: PALETTE.WHITE,
-      font: '4x5',
-      scale: 1,
-      spacing: 1,
-      align: 'center',
-    });
+    if (!this.ctx.isPanelOpen()) {
+      const exitW = measurePixelText('EXIT', { font: '4x5', scale: 1, spacing: 1 }).width;
+      ctx.fillStyle = PALETTE.INK;
+      ctx.fillRect(
+        Math.round(exitCx - exitW / 2) - 3,
+        this.bounds.maxY + 2,
+        exitW + 6,
+        9,
+      );
+      drawPixelText(ctx, 'EXIT', exitCx, this.bounds.maxY + 4, {
+        color: PALETTE.WHITE,
+        font: '4x5',
+        scale: 1,
+        spacing: 1,
+        align: 'center',
+      });
+    }
 
     // 3. Wall-mounted gallery frames
     const floorProps: RoomPropPlacement[] = [];
@@ -446,12 +448,14 @@ export class InteriorScene implements Scene {
       item.draw();
     }
 
-    // 5. Interaction prompt bubbles on top
-    for (const item of this.interactables) {
-      item.renderPrompt(ctx);
-    }
-    if (this.ctx.companions.getEquippedPet()) {
-      this.petInteractable.renderPrompt(ctx);
+    // 5. Interaction prompt bubbles on top (hidden while any modal panel is open)
+    if (!this.ctx.isPanelOpen()) {
+      for (const item of this.interactables) {
+        item.renderPrompt(ctx);
+      }
+      if (this.ctx.companions.getEquippedPet()) {
+        this.petInteractable.renderPrompt(ctx);
+      }
     }
 
     ctx.restore();
@@ -475,12 +479,14 @@ export class InteriorScene implements Scene {
       this.drawHighlight(ctx, prop.spriteKey, prop.x, prop.y);
     }
 
-    this.drawPropPlaque(
-      ctx,
-      Math.round(prop.x + prop.width / 2),
-      prop.y + prop.height + 6,
-      prop.label,
-    );
+    if (!this.ctx.isPanelOpen()) {
+      this.drawPropPlaque(
+        ctx,
+        Math.round(prop.x + prop.width / 2),
+        prop.y + prop.height + 6,
+        prop.label,
+      );
+    }
 
     if (this.visitedIds.has(prop.id)) {
       this.ctx.assets.draw(ctx, 'ui.visitedTick', prop.x + prop.width - 6, prop.y - 3);
@@ -562,12 +568,14 @@ export class InteriorScene implements Scene {
       }
     }
 
-    this.drawPropPlaque(
-      ctx,
-      Math.round(prop.x + prop.width / 2),
-      prop.y + prop.height + 5,
-      plaqueLabel,
-    );
+    if (!this.ctx.isPanelOpen()) {
+      this.drawPropPlaque(
+        ctx,
+        Math.round(prop.x + prop.width / 2),
+        prop.y + prop.height + 5,
+        plaqueLabel,
+      );
+    }
 
     if (isChecked) {
       this.ctx.assets.draw(ctx, 'ui.visitedTick', prop.x + prop.width - 6, prop.y - 3);
@@ -624,7 +632,7 @@ export class InteriorScene implements Scene {
   /* --- Room Builders --- */
 
   private buildAboutRoom(): void {
-    const sections = CONTENT.about.sections;
+    const sections = CONTENT.about.roomSections;
     const presetSlots: readonly { x: number; y: number }[] = [
       { x: 34, y: 36 },
       { x: 34, y: 88 },

@@ -4,7 +4,7 @@
  *
  * One-object additions:
  * - Add a project       -> append 1 object to `CONTENT.projects`
- * - Add an About prop   -> append 1 object to `CONTENT.about.sections`
+ * - Add an About prop   -> append 1 object to `CONTENT.about.roomSections`
  * - Add an AI stage     -> append 1 object to `CONTENT.aiWorkflow`
  */
 
@@ -42,6 +42,29 @@ export interface Testimonial {
   readonly role: string;
 }
 
+export interface AboutPortrait {
+  readonly src?: string;
+  readonly alt: string;
+  readonly caption: string;
+}
+
+export type AboutFactIcon = 'travel' | 'car' | 'animal' | 'football' | 'food';
+
+export interface AboutFact {
+  readonly icon: AboutFactIcon;
+  readonly label: string;
+}
+
+export interface AboutStorySegment {
+  readonly text: string;
+  readonly strong?: boolean;
+}
+
+export interface AboutStorySection {
+  readonly label: string;
+  readonly segments: readonly AboutStorySegment[];
+}
+
 export interface AboutSection {
   readonly id: string;
   readonly propKind: AboutPropKind;
@@ -56,6 +79,10 @@ export interface AboutContent {
   readonly role: string;
   readonly tagline: string;
   readonly heroSubcopy: string;
+  readonly portrait: AboutPortrait;
+  readonly facts: readonly AboutFact[];
+  /** Three structured story blocks shown in the "My Story" panel. */
+  readonly sections: readonly AboutStorySection[];
   readonly bio: readonly string[];
   readonly chaptersNote: string;
   readonly chapters: readonly { readonly title: string; readonly lesson: string }[];
@@ -66,7 +93,7 @@ export interface AboutContent {
   readonly testimonials: readonly Testimonial[];
   readonly contactLinks: readonly ContactLink[];
   /** Drives the interactive props in the "About Me" room (1 object = 1 prop). */
-  readonly sections: readonly AboutSection[];
+  readonly roomSections: readonly AboutSection[];
 }
 
 export interface ProjectImage {
@@ -114,6 +141,53 @@ export const CONTENT: PortfolioContent = {
     tagline: 'A Digital Craftsman that delivers results.',
     heroSubcopy:
       "As a product designer, I don't just design screens, but craft experiences. Screens come and go, but emotions stay a lifetime. What a privilege it is to design them.",
+    portrait: {
+      alt: 'Portrait of Skandha Guhan',
+      caption: 'Chennai, IN',
+    },
+    facts: [
+      { icon: 'travel', label: 'Travel' },
+      { icon: 'car', label: 'Cars' },
+      { icon: 'animal', label: 'Animals' },
+      { icon: 'football', label: 'Football' },
+      { icon: 'food', label: 'Food' },
+    ],
+    sections: [
+      {
+        label: 'What I do',
+        segments: [
+          { text: 'I love making a difference ' },
+          { text: 'one pixel at a time', strong: true },
+          { text: '—turning ' },
+          { text: 'big, complex systems', strong: true },
+          { text: ' into ' },
+          { text: 'small, joyful experiences', strong: true },
+          { text: ' that genuinely feel good to use.' },
+        ],
+      },
+      {
+        label: 'How I think',
+        segments: [
+          { text: "My ADHD brain doesn't just think " },
+          { text: 'outside the box', strong: true },
+          { text: "—I don't even know where the box is. Great ideas start " },
+          { text: 'messy and unfiltered', strong: true },
+          { text: '; the real craft is ' },
+          { text: 'finding the core, giving it structure, and making it accessible', strong: true },
+          { text: '.' },
+        ],
+      },
+      {
+        label: 'What I love',
+        segments: [
+          { text: 'Based in ' },
+          { text: 'Chennai', strong: true },
+          { text: ", I'm happiest around " },
+          { text: 'travel, cars, animals, football, and messy good food', strong: true },
+          { text: '—from a saucy Subway to a juicy burrito or raj kachori.' },
+        ],
+      },
+    ],
     bio: [
       'Me - boy live Chennai love travel, cars, animals, football and food.',
       'In design – Love make difference in world, one pixel at a time, make big bad systems, small and happy make me happy.',
@@ -208,7 +282,7 @@ export const CONTENT: PortfolioContent = {
         isTodo: true,
       },
     ],
-    sections: [
+    roomSections: [
       {
         id: 'about-bookshelf',
         propKind: 'bookshelf',

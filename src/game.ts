@@ -200,6 +200,14 @@ export class Game {
     this.transitionTo('title');
   }
 
+  /** Start the game directly from the Title Screen primary CTA button. */
+  public startGameFromTitle(): void {
+    if (this.activeScene.id !== 'title') return;
+    this.audio.unlock();
+    this.audio.playInteract();
+    this.transitionTo('village', undefined, this.titleScene.getTransitionFocus());
+  }
+
   /** Size canvas edge-to-edge full screen on landscape/desktop, and full-width 16:9 on portrait. */
   public resizeCanvasInteger(): void {
     this.canvas.width = GAME.WIDTH;

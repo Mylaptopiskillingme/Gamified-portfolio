@@ -15,7 +15,7 @@ import {
 } from '../constants';
 import { Scene, SceneContext } from './scene';
 
-const PICKER_Y = 74;
+const PICKER_Y = 66;
 const PICKER_SLOT_STEP = 34;
 
 export class TitleScene implements Scene {
@@ -205,7 +205,7 @@ export class TitleScene implements Scene {
       ctx,
       `< HERO: ${CHARACTER_LABELS[selected]} >`,
       GAME.WIDTH / 2,
-      cardY + 95,
+      cardY + 82,
       {
         color: PALETTE.MINT_LIGHT,
         scale: 1,
@@ -215,22 +215,12 @@ export class TitleScene implements Scene {
       },
     );
 
-    // 4. Crisp 2-tone palette blink for "PRESS ENTER TO START" (zero alpha blur)
-    const isBright = Math.floor(this.elapsed * 2.5) % 2 === 0;
-    drawPixelText(ctx, 'PRESS ENTER TO START', GAME.WIDTH / 2, cardY + 112, {
-      color: isBright ? PALETTE.HAIR_YELLOW : PALETTE.SAND,
-      shadowColor: PALETTE.DEEP_TIMBER,
-      scale: 1,
-      spacing: 1,
-      align: 'center',
-    });
-
-    // 5. Controls hint
+    // 4. Controls hint at bottom of title card (below the 2 primary HTML CTA buttons)
     drawPixelText(
       ctx,
       'A/D PICKER · WASD MOVE · E INTERACT',
       GAME.WIDTH / 2,
-      cardY + 130,
+      cardY + 135,
       {
         color: PALETTE.LIGHT_STONE,
         scale: 1,

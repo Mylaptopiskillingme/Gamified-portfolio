@@ -1648,3 +1648,105 @@ body.is-playing {
   border: 0;
   background: var(--white);
 }
+
+
+/* --- Title Screen Primary Action Buttons --- */
+
+.title-actions {
+  position: fixed;
+  left: 50%;
+  top: 71%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  align-items: stretch;
+  gap: 28px;
+  max-width: calc(100vw - 48px);
+  width: max-content;
+  z-index: 21;
+}
+
+.title-actions[hidden] {
+  display: none;
+}
+
+.title-cta {
+  width: 100%;
+  text-align: center;
+  font-family: var(--font-heading);
+  font-size: clamp(16px, 1.8vw, 22px);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 14px 26px;
+  min-height: 52px;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 90ms ease, background-color 90ms ease;
+}
+
+.title-cta-play {
+  background: var(--hair-yellow);
+  box-shadow:
+    inset 3px 3px 0 var(--warm-cream),
+    inset -3px -3px 0 var(--hair-yellow-dark),
+    0 0 0 2px var(--white),
+    5px 5px 0 var(--ink);
+}
+
+.title-cta-play:hover {
+  background: var(--mint-light);
+  box-shadow:
+    inset 3px 3px 0 var(--white),
+    inset -3px -3px 0 var(--mint),
+    0 0 0 2px var(--white),
+    6px 6px 0 var(--ink);
+  transform: translate(-1px, -2px);
+}
+
+.title-cta-classic {
+  background: var(--lavender);
+  box-shadow:
+    inset 3px 3px 0 var(--white),
+    inset -3px -3px 0 var(--deep-lavender),
+    0 0 0 2px var(--white),
+    5px 5px 0 var(--ink);
+}
+
+.title-cta-classic:hover {
+  background: var(--warm-cream);
+  box-shadow:
+    inset 3px 3px 0 var(--white),
+    inset -3px -3px 0 var(--warm-wood),
+    0 0 0 2px var(--white),
+    6px 6px 0 var(--ink);
+  transform: translate(-1px, -2px);
+}
+
+.title-cta:active {
+  transform: translate(2px, 2px);
+}
+
+.title-cta:focus-visible {
+  outline: 3px solid var(--hair-yellow);
+  outline-offset: 4px;
+}
+
+@media (max-width: 680px) {
+  .title-actions {
+    top: auto;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    grid-template-columns: 1fr;
+    width: min(320px, calc(100vw - 32px));
+    gap: 14px;
+  }
+
+  .title-cta {
+    width: 100%;
+    padding: 12px 18px;
+    min-height: 46px;
+    font-size: 16px;
+  }
+}

@@ -41,19 +41,43 @@ async function bootstrap(): Promise<void> {
   const panelDialog = requireElement<HTMLElement>('panel-dialog');
   const touchControlsRoot = requireElement<HTMLElement>('touch-controls');
   const rotateHintEl = document.getElementById('rotate-hint');
+  const titleActionsEl = document.getElementById('title-actions');
+  const titlePlayBtn = document.getElementById('btn-title-play');
+  const titleClassicBtn = document.getElementById('btn-title-classic');
 
   let isClassicMode = false;
   document.body.classList.add('is-playing');
+
+  const openFramerPortfolioPip = (): void => {
+    panel.close();
+    game.getAudio().playPanelOpen();
+    openUrlPip({
+      url: 'https://skandhaguhan.framer.website/',
+      title: 'Skandha Guhan — Classic Portfolio',
+      badge: 'PORTFOLIO',
+    });
+  };
 
   const game = new Game(canvas, {
     onSceneChange: (sceneId) => {
       hud.setScene(sceneId);
       touchControls.setScene(sceneId);
+      if (titleActionsEl) {
+        titleActionsEl.hidden = sceneId !== 'title';
+      }
     },
     onOpenPanel: (request) => {
       game.getAudio().playPanelOpen();
       panel.open(request);
     },
+  });
+
+  titlePlayBtn?.addEventListener('click', () => {
+    game.startGameFromTitle();
+    canvas.focus();
+  });
+  titleClassicBtn?.addEventListener('click', () => {
+    openFramerPortfolioPip();
   });
 
   const touchControls = new TouchControls(
@@ -149,13 +173,7 @@ async function bootstrap(): Promise<void> {
         panel.open({ kind: 'controls' });
       },
       onOpenClassic: () => {
-        panel.close();
-        game.getAudio().playPanelOpen();
-        openUrlPip({
-          url: 'https://skandhaguhan.framer.website/',
-          title: 'Skandha Guhan — Classic Portfolio',
-          badge: 'PORTFOLIO',
-        });
+        openFramerPortfolioPip();
       },
       onOpenContact: () => {
         if (contactSection) {

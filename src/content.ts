@@ -14,6 +14,7 @@ import traveligoShowcase from './assets/projects/traveligo/showcase.png';
 import handmadeTalesCover from './assets/projects/handmade-tales/cover.png';
 import handmadeTalesSlide1 from './assets/projects/handmade-tales/slide-1.png';
 import handmadeTalesSlide2 from './assets/projects/handmade-tales/slide-2.png';
+import skandhaPortrait from './assets/portrait-skandha.png';
 
 export type AboutPropKind =
   | 'bookshelf'
@@ -142,8 +143,9 @@ export const CONTENT: PortfolioContent = {
     heroSubcopy:
       "As a product designer, I don't just design screens, but craft experiences. Screens come and go, but emotions stay a lifetime. What a privilege it is to design them.",
     portrait: {
-      alt: 'Portrait of Skandha Guhan',
-      caption: 'Chennai, IN',
+      src: skandhaPortrait,
+      alt: 'Semi-pixelated portrait of Skandha Guhan',
+      caption: 'Skandha · Chennai, IN',
     },
     facts: [
       { icon: 'travel', label: 'Travel' },
@@ -158,7 +160,7 @@ export const CONTENT: PortfolioContent = {
         segments: [
           { text: 'I love making a difference ' },
           { text: 'one pixel at a time', strong: true },
-          { text: '—turning ' },
+          { text: ', turning ' },
           { text: 'big, complex systems', strong: true },
           { text: ' into ' },
           { text: 'small, joyful experiences', strong: true },
@@ -170,9 +172,9 @@ export const CONTENT: PortfolioContent = {
         segments: [
           { text: "My ADHD brain doesn't just think " },
           { text: 'outside the box', strong: true },
-          { text: "—I don't even know where the box is. Great ideas start " },
+          { text: ". I don't even know where the box is. Great ideas start " },
           { text: 'messy and unfiltered', strong: true },
-          { text: '; the real craft is ' },
+          { text: ', and the real craft is ' },
           { text: 'finding the core, giving it structure, and making it accessible', strong: true },
           { text: '.' },
         ],
@@ -184,7 +186,7 @@ export const CONTENT: PortfolioContent = {
           { text: 'Chennai', strong: true },
           { text: ", I'm happiest around " },
           { text: 'travel, cars, animals, football, and messy good food', strong: true },
-          { text: '—from a saucy Subway to a juicy burrito or raj kachori.' },
+          { text: ', from a saucy Subway to a juicy burrito or raj kachori.' },
         ],
       },
     ],

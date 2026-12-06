@@ -42,6 +42,14 @@
   box-sizing: border-box;
 }
 
+html,
+body,
+*,
+*::before,
+*::after {
+  cursor: url('/cursor.png') 0 0, auto !important;
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -1757,46 +1765,68 @@ body.is-playing {
 }
 
 
-/* --- Redesigned About Me "My Story" Two-Column Panel --- */
+/* --- Redesigned About Me "My Story" Full-Screen Hero Panel --- */
 
 .panel-dialog.panel-dialog--story {
-  width: min(880px, 100%);
-  padding: 20px 24px;
+  width: min(1320px, calc(100vw - 32px));
+  min-height: calc(
+    100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+  );
+  display: flex;
+  flex-direction: column;
+  padding: clamp(22px, 2.8vw, 38px) clamp(24px, 3.8vw, 48px);
+}
+
+.story-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100%;
 }
 
 .panel-dialog--story .panel-header {
-  padding-bottom: 10px;
-  margin-bottom: 14px;
+  padding-bottom: 14px;
+  margin-bottom: clamp(18px, 2.4vh, 28px);
+}
+
+.panel-dialog--story .panel-title {
+  font-size: clamp(28px, 2.8vw, 36px);
+}
+
+.panel-dialog--story .panel-subtitle {
+  font-size: 15px;
 }
 
 .story-layout {
+  flex: 1;
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: 26px;
-  align-items: start;
+  grid-template-columns: minmax(290px, 350px) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 56px);
+  align-items: center;
 }
 
 .story-sidebar {
   display: grid;
-  gap: 14px;
+  gap: 18px;
   min-width: 0;
 }
 
 .story-portrait-frame {
   margin: 0;
-  padding: 8px;
+  padding: 12px;
   background: var(--sand);
   border: 2px solid var(--ink);
   box-shadow:
     inset 2px 2px 0 var(--white),
     inset -2px -2px 0 var(--warm-wood),
-    4px 4px 0 var(--coral);
+    5px 5px 0 var(--coral);
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .story-portrait-canvas {
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 1 / 1;
+  max-height: 275px;
   width: 100%;
   background: var(--ink);
   border: 2px solid var(--ink);
@@ -1804,13 +1834,13 @@ body.is-playing {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   overflow: hidden;
 }
 
 .story-portrait-svg {
-  width: 66%;
-  height: 66%;
+  width: 64%;
+  height: 64%;
   image-rendering: pixelated;
 }
 
@@ -1818,12 +1848,14 @@ body.is-playing {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center top;
+  image-rendering: pixelated;
   display: block;
 }
 
 .story-portrait-tag {
   font-family: var(--font-heading);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--warm-cream);
@@ -1831,7 +1863,7 @@ body.is-playing {
 
 .story-portrait-caption {
   font-family: var(--font-heading);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink);
   text-align: center;
@@ -1839,14 +1871,14 @@ body.is-playing {
 
 .story-facts {
   display: grid;
-  gap: 10px;
-  padding: 12px;
+  gap: 12px;
+  padding: 14px;
   background: var(--sand);
   border: 2px solid var(--ink);
   box-shadow:
     inset 2px 2px 0 var(--white),
     inset -2px -2px 0 var(--warm-wood),
-    4px 4px 0 var(--coral);
+    5px 5px 0 var(--coral);
 }
 
 .story-inventory {
@@ -1855,17 +1887,17 @@ body.is-playing {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 9px;
 }
 
 .story-inv-slot {
-  flex: 1 1 70px;
+  flex: 1 1 88px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 10px 6px 8px;
+  padding: 12px 8px 10px;
   background: var(--warm-cream);
   border: 2px solid var(--ink);
   box-shadow:
@@ -1889,7 +1921,7 @@ body.is-playing {
 
 .story-inv-label {
   font-family: var(--font-heading);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--ink);
@@ -1900,36 +1932,36 @@ body.is-playing {
 
 .story-main {
   display: grid;
-  gap: 15px;
+  gap: clamp(20px, 2.6vh, 30px);
   min-width: 0;
 }
 
 .story-hero-quote {
   margin: 0;
-  padding: 2px 0 2px 14px;
-  border-left: 4px solid var(--coral);
+  padding: 4px 0 4px 18px;
+  border-left: 5px solid var(--coral);
   font-family: var(--font-heading);
-  font-size: clamp(22px, 2.2vw, 24px);
+  font-size: clamp(24px, 2.4vw, 31px);
   font-weight: 600;
   line-height: 1.3;
   color: var(--ink);
-  max-width: 65ch;
+  max-width: 44ch;
 }
 
 .story-sections {
   display: grid;
-  gap: 13px;
+  gap: clamp(16px, 2.2vh, 24px);
 }
 
 .story-section {
   display: grid;
-  gap: 4px;
+  gap: 6px;
 }
 
 .story-section-label {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 700;
   font-variant: small-caps;
   text-transform: uppercase;
@@ -1940,8 +1972,8 @@ body.is-playing {
 .story-copy {
   margin: 0;
   font-family: var(--font-body);
-  font-size: 17.5px;
-  line-height: 1.6;
+  font-size: clamp(17.5px, 1.3vw, 19.5px);
+  line-height: 1.62;
   max-width: 65ch;
   color: var(--ink);
 }
@@ -1957,20 +1989,20 @@ body.is-playing {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-top: 16px;
-  padding-top: 12px;
+  margin-top: auto;
+  padding-top: 18px;
   border-top: 2px solid var(--ink);
 }
 
 .story-dots {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .story-dot {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   padding: 0;
   border: 2px solid var(--ink);
   background: var(--sand);
@@ -1990,13 +2022,13 @@ body.is-playing {
 .story-footer-actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
 .story-esc-hint {
   font-family: var(--font-body);
-  font-size: 13.5px;
+  font-size: 14px;
   color: #35324a;
   display: inline-flex;
   align-items: center;
@@ -2005,28 +2037,34 @@ body.is-playing {
 
 .story-esc-hint kbd {
   font-family: var(--font-heading);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 2px 6px;
+  padding: 2px 7px;
   background: var(--sand);
   color: var(--ink);
   border: 2px solid var(--ink);
 }
 
 .story-next-btn {
-  min-height: 46px;
-  padding: 11px 22px;
-  font-size: 16px;
+  min-height: 48px;
+  padding: 12px 24px;
+  font-size: 17px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 780px) {
+  .panel-dialog.panel-dialog--story {
+    min-height: auto;
+    padding: 20px;
+  }
+
   .story-layout {
     grid-template-columns: 1fr;
     gap: 20px;
+    align-items: start;
   }
 
   .story-portrait-frame {
-    max-width: 240px;
+    max-width: 260px;
     width: 100%;
     margin: 0 auto;
   }
@@ -2036,6 +2074,7 @@ body.is-playing {
   }
 
   .story-footer {
+    margin-top: 20px;
     flex-direction: column;
     align-items: stretch;
     gap: 12px;

@@ -17,6 +17,7 @@ import {
   AiWorkflowStage,
   CONTENT,
   ProjectContent,
+  ToolIconId,
 } from '../content';
 import { AudioSystem } from '../systems/audio';
 import { CompanionStore, MountDef, PetDef } from '../systems/companions';
@@ -180,7 +181,9 @@ export class PanelManager {
         return {
           accent: PALETTE.CORAL,
           content: this.renderAboutSection(request.section),
-          wideStory: request.section.contentKind === 'bio',
+          wideStory:
+            request.section.contentKind === 'bio' ||
+            request.section.contentKind === 'skills-tools',
         };
       case 'project': {
         const result = this.renderProjectPanel(request.project);
@@ -260,10 +263,7 @@ export class PanelManager {
     if (section.contentKind === 'bio') {
       return this.renderMyStoryPanel(section);
     } else if (section.contentKind === 'skills-tools') {
-      body.append(
-        this.createTagBlock('Skills', about.skills),
-        this.createTagBlock('Tools', about.tools),
-      );
+      return this.renderSkillsToolsPanel(section);
     } else if (section.contentKind === 'experience-education') {
       const expHeading = document.createElement('h3');
       expHeading.className = 'panel-section-heading';
@@ -610,6 +610,335 @@ export class PanelManager {
         [1, 5, 10, 1, PALETTE.LUSH_GREEN],
         [2, 6, 8, 2, PALETTE.CORAL_SHADOW],
         [2, 8, 8, 2, PALETTE.WARM_WOOD],
+      ],
+    };
+
+    for (const [x, y, w, h, fill] of iconRects[kind]) {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', String(x));
+      r.setAttribute('y', String(y));
+      r.setAttribute('width', String(w));
+      r.setAttribute('height', String(h));
+      r.setAttribute('fill', fill);
+      svg.append(r);
+    }
+    return svg;
+  }
+
+  /** Redesigned full-screen two-column "Skills & Tools" hero panel (About Me). */
+  private renderSkillsToolsPanel(section: AboutSection): HTMLElement {
+    const { about } = CONTENT;
+    const root = document.createElement('div');
+    root.className = 'story-panel';
+    root.append(this.createHeader(section.panelTitle, section.subtitle, 'ABOUT ME'));
+
+    const layout = document.createElement('div');
+    layout.className = 'skills-layout';
+
+    // --- Left Column: Core Craft Pillars + Supercharged By (AI) ---
+    const sidebar = document.createElement('aside');
+    sidebar.className = 'skills-sidebar';
+    sidebar.setAttribute('aria-label', 'Core design craft and AI stack');
+
+    const craftCard = document.createElement('div');
+    craftCard.className = 'skills-card';
+
+    const craftHeading = document.createElement('h3');
+    craftHeading.className = 'story-section-label';
+    craftHeading.textContent = 'Core Craft';
+
+    const pillarList = document.createElement('ul');
+    pillarList.className = 'skills-pillar-list';
+
+    for (const pillar of about.skillPillars) {
+      const li = document.createElement('li');
+      li.className = 'skills-pillar-item';
+
+      const title = document.createElement('span');
+      title.className = 'skills-pillar-title';
+      title.textContent = pillar.title;
+
+      const detail = document.createElement('p');
+      detail.className = 'skills-pillar-detail';
+      detail.textContent = pillar.detail;
+
+      li.append(title, detail);
+      pillarList.append(li);
+    }
+
+    craftCard.append(craftHeading, pillarList);
+
+    // Supercharged By (AI tools card, mirroring Framer portfolio)
+    const aiCard = document.createElement('div');
+    aiCard.className = 'skills-ai-card';
+
+    const aiHeading = document.createElement('h3');
+    aiHeading.className = 'story-section-label';
+    aiHeading.textContent = 'Supercharged By';
+
+    const aiTagline = document.createElement('p');
+    aiTagline.className = 'skills-ai-tagline';
+    aiTagline.textContent = 'AI is my horsepower, not my driver.';
+
+    const aiRow = document.createElement('ul');
+    aiRow.className = 'skills-ai-row';
+    aiRow.setAttribute('aria-label', 'AI tools');
+
+    for (const tool of about.aiTools) {
+      const slot = document.createElement('li');
+      slot.className = 'story-inv-slot';
+
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'story-inv-icon';
+      iconWrap.setAttribute('aria-hidden', 'true');
+      iconWrap.append(this.createPixelToolIcon(tool.id, 24));
+
+      const label = document.createElement('span');
+      label.className = 'story-inv-label';
+      label.textContent = tool.name;
+
+      slot.append(iconWrap, label);
+      aiRow.append(slot);
+    }
+
+    aiCard.append(aiHeading, aiTagline, aiRow);
+    sidebar.append(craftCard, aiCard);
+
+    // --- Right Column: Hero Quote + Fluent / Learning / Next Project Tool Groups ---
+    const main = document.createElement('div');
+    main.className = 'skills-main';
+
+    const heroQuote = document.createElement('blockquote');
+    heroQuote.className = 'story-hero-quote';
+    heroQuote.textContent = `“${section.subtitle}”`;
+    main.append(heroQuote);
+
+    const groupsWrap = document.createElement('div');
+    groupsWrap.className = 'skills-groups';
+
+    for (const group of about.toolGroups) {
+      const groupSec = document.createElement('section');
+      groupSec.className = 'skills-group';
+
+      const groupLabel = document.createElement('h3');
+      groupLabel.className = 'story-section-label';
+      groupLabel.textContent = group.label;
+
+      const grid = document.createElement('ul');
+      grid.className = 'skills-tool-grid';
+
+      for (const tool of group.items) {
+        const li = document.createElement('li');
+        li.className = 'skills-tool-slot';
+
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'skills-tool-icon';
+        iconWrap.setAttribute('aria-hidden', 'true');
+        iconWrap.append(this.createPixelToolIcon(tool.id, 22));
+
+        const textWrap = document.createElement('span');
+        textWrap.className = 'skills-tool-text';
+
+        const name = document.createElement('span');
+        name.className = 'skills-tool-name';
+        name.textContent = tool.name;
+        textWrap.append(name);
+
+        if (tool.note) {
+          const note = document.createElement('span');
+          note.className = 'skills-tool-note';
+          note.textContent = tool.note;
+          textWrap.append(note);
+        }
+
+        li.append(iconWrap, textWrap);
+        grid.append(li);
+      }
+
+      groupSec.append(groupLabel, grid);
+      groupsWrap.append(groupSec);
+    }
+
+    main.append(groupsWrap);
+    layout.append(sidebar, main);
+    root.append(layout);
+
+    // --- Footer: 5 Progress Dots + Back: Story + Esc to close + Next: Experience → ---
+    const footer = document.createElement('footer');
+    footer.className = 'story-footer';
+
+    const dotsNav = document.createElement('nav');
+    dotsNav.className = 'story-dots';
+    dotsNav.setAttribute('aria-label', 'About Me sections');
+
+    const roomSections = about.roomSections;
+    const currentIndex = Math.max(
+      0,
+      roomSections.findIndex((s) => s.id === section.id),
+    );
+
+    roomSections.forEach((roomSec, index) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'story-dot';
+      if (index === currentIndex) {
+        dot.classList.add('is-active');
+        dot.setAttribute('aria-current', 'step');
+      }
+      dot.setAttribute(
+        'aria-label',
+        `${index + 1} of ${roomSections.length}: ${roomSec.panelTitle}`,
+      );
+      dot.title = roomSec.panelTitle;
+      dot.addEventListener('click', () => {
+        if (roomSec.id === section.id) return;
+        this.audio.playSelect();
+        this.open({ kind: 'about', section: roomSec });
+      });
+      dotsNav.append(dot);
+    });
+
+    const footerRight = document.createElement('div');
+    footerRight.className = 'story-footer-actions';
+
+    const prevSection = roomSections[currentIndex - 1];
+    if (prevSection) {
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'btn-secondary skills-prev-btn';
+      prevBtn.textContent = '← My Story';
+      prevBtn.addEventListener('click', () => {
+        this.audio.playSelect();
+        this.open({ kind: 'about', section: prevSection });
+      });
+      footerRight.append(prevBtn);
+    }
+
+    const escHint = document.createElement('span');
+    escHint.className = 'story-esc-hint';
+    const kbd = document.createElement('kbd');
+    kbd.textContent = 'Esc';
+    escHint.append(kbd, document.createTextNode(' to close'));
+    footerRight.append(escHint);
+
+    const nextSection = roomSections[currentIndex + 1];
+    if (nextSection) {
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'btn-primary story-next-btn';
+      nextBtn.textContent = 'Next: Experience →';
+      nextBtn.addEventListener('click', () => {
+        this.audio.playInteract();
+        this.open({ kind: 'about', section: nextSection });
+      });
+      footerRight.append(nextBtn);
+    }
+
+    footer.append(dotsNav, footerRight);
+    root.append(footer);
+
+    return root;
+  }
+
+  private createPixelToolIcon(kind: ToolIconId, size: number): SVGSVGElement {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('width', String(size));
+    svg.setAttribute('height', String(size));
+    svg.setAttribute('shape-rendering', 'crispEdges');
+
+    const iconRects: Record<ToolIconId, readonly [number, number, number, number, string][]> = {
+      // Figma classic 5-dot mark
+      figma: [
+        [3, 1, 3, 3, PALETTE.CORAL],
+        [6, 1, 3, 3, PALETTE.CORAL_LIGHT],
+        [3, 4, 3, 3, PALETTE.INDIGO],
+        [6, 4, 3, 3, PALETTE.POND_SHIMMER],
+        [3, 7, 3, 3, PALETTE.MINT],
+      ],
+      // Adobe Illustrator (Ai badge)
+      illustrator: [
+        [1, 1, 10, 10, PALETTE.DEEP_TIMBER],
+        [3, 3, 3, 6, PALETTE.HAIR_YELLOW],
+        [4, 4, 1, 2, PALETTE.DEEP_TIMBER],
+        [4, 7, 1, 2, PALETTE.DEEP_TIMBER],
+        [8, 3, 1, 1, PALETTE.HAIR_YELLOW],
+        [8, 5, 1, 4, PALETTE.HAIR_YELLOW],
+      ],
+      // Framer lightning F mark
+      framer: [
+        [2, 1, 8, 3, PALETTE.INK],
+        [2, 4, 4, 3, PALETTE.INK],
+        [6, 4, 4, 3, PALETTE.DARK_STONE],
+        [2, 7, 4, 2, PALETTE.INK],
+        [4, 9, 2, 2, PALETTE.INK],
+      ],
+      // Shopify green shopping bag
+      shopify: [
+        [4, 1, 4, 2, PALETTE.DEEP_SAGE],
+        [5, 2, 2, 1, PALETTE.WARM_CREAM],
+        [2, 3, 8, 8, PALETTE.LUSH_GREEN],
+        [7, 3, 3, 8, PALETTE.DEEP_SAGE],
+        [4, 5, 3, 1, PALETTE.WHITE],
+        [4, 6, 1, 2, PALETTE.WHITE],
+        [5, 7, 2, 1, PALETTE.WHITE],
+        [6, 8, 1, 1, PALETTE.WHITE],
+        [4, 9, 3, 1, PALETTE.WHITE],
+      ],
+      // Adobe Photoshop (Ps badge)
+      photoshop: [
+        [1, 1, 10, 10, PALETTE.INDIGO_SHADOW],
+        [3, 3, 3, 6, PALETTE.POND_SHIMMER],
+        [4, 4, 1, 2, PALETTE.INDIGO_SHADOW],
+        [4, 7, 2, 2, PALETTE.INDIGO_SHADOW],
+        [7, 5, 2, 1, PALETTE.POND_SHIMMER],
+        [7, 6, 1, 1, PALETTE.POND_SHIMMER],
+        [8, 7, 1, 1, PALETTE.POND_SHIMMER],
+        [7, 8, 2, 1, PALETTE.POND_SHIMMER],
+      ],
+      // Rhino 3D wireframe prism
+      rhino: [
+        [4, 1, 4, 2, PALETTE.INK],
+        [2, 3, 8, 2, PALETTE.DARK_STONE],
+        [2, 5, 4, 5, PALETTE.MID_STONE],
+        [6, 5, 4, 5, PALETTE.DARK_STONE],
+        [4, 3, 4, 2, PALETTE.LIGHT_STONE],
+        [5, 5, 2, 5, PALETTE.INK],
+      ],
+      // Rive stylized R mark
+      rive: [
+        [2, 2, 7, 2, PALETTE.INK],
+        [7, 4, 2, 2, PALETTE.INK],
+        [3, 5, 5, 2, PALETTE.INK],
+        [6, 7, 2, 2, PALETTE.INK],
+        [8, 9, 2, 2, PALETTE.INK],
+      ],
+      // ChatGPT geometric mint knot
+      chatgpt: [
+        [4, 1, 4, 2, PALETTE.MINT_SHADOW],
+        [2, 3, 2, 6, PALETTE.MINT],
+        [8, 3, 2, 6, PALETTE.MINT],
+        [4, 9, 4, 2, PALETTE.MINT_SHADOW],
+        [4, 4, 4, 4, PALETTE.MINT_LIGHT],
+        [5, 5, 2, 2, PALETTE.WARM_CREAM],
+      ],
+      // Claude coral starburst
+      claude: [
+        [5, 1, 2, 10, PALETTE.CORAL],
+        [1, 5, 10, 2, PALETTE.CORAL],
+        [2, 2, 2, 2, PALETTE.CORAL_SHADOW],
+        [8, 2, 2, 2, PALETTE.CORAL_SHADOW],
+        [2, 8, 2, 2, PALETTE.CORAL_SHADOW],
+        [8, 8, 2, 2, PALETTE.CORAL_SHADOW],
+        [5, 5, 2, 2, PALETTE.WARM_CREAM],
+      ],
+      // Google Gemini 4-point star
+      gemini: [
+        [5, 1, 2, 10, PALETTE.INDIGO],
+        [1, 5, 10, 2, PALETTE.POND_SHIMMER],
+        [4, 4, 4, 4, PALETTE.INDIGO_LIGHT],
+        [5, 5, 2, 2, PALETTE.WHITE],
       ],
     };
 

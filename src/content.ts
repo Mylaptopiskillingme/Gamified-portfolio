@@ -66,6 +66,34 @@ export interface AboutStorySection {
   readonly segments: readonly AboutStorySegment[];
 }
 
+export interface SkillPillar {
+  readonly title: string;
+  readonly detail: string;
+}
+
+export type ToolIconId =
+  | 'figma'
+  | 'illustrator'
+  | 'framer'
+  | 'shopify'
+  | 'photoshop'
+  | 'rhino'
+  | 'rive'
+  | 'chatgpt'
+  | 'claude'
+  | 'gemini';
+
+export interface ToolItem {
+  readonly id: ToolIconId;
+  readonly name: string;
+  readonly note?: string;
+}
+
+export interface ToolGroup {
+  readonly label: string;
+  readonly items: readonly ToolItem[];
+}
+
 export interface AboutSection {
   readonly id: string;
   readonly propKind: AboutPropKind;
@@ -88,7 +116,10 @@ export interface AboutContent {
   readonly chaptersNote: string;
   readonly chapters: readonly { readonly title: string; readonly lesson: string }[];
   readonly skills: readonly string[];
+  readonly skillPillars: readonly SkillPillar[];
   readonly tools: readonly string[];
+  readonly toolGroups: readonly ToolGroup[];
+  readonly aiTools: readonly ToolItem[];
   readonly education: readonly string[];
   readonly workHistory: readonly WorkHistoryItem[];
   readonly testimonials: readonly Testimonial[];
@@ -203,16 +234,70 @@ export const CONTENT: PortfolioContent = {
       { title: 'Animals', lesson: 'Empathy' },
       { title: 'Food', lesson: 'Balance' },
     ],
-    // TODO: Confirm/expand explicit skill tags — Framer site only states Product Design / UI/UX Design in text
     skills: [
-      'Product Design',
+      'Digital Product Design',
       'UI/UX Design',
-      'TODO: Add specific skills (e.g., User Research, Prototyping, Design Systems)',
+      'UX Research & Validation',
+      'Design Systems',
+      'Brand & Creative Direction',
+      'Usability Testing',
     ],
-    // TODO: Other tools on the Framer homepage ("Fluent / Learning / Next project" & "Supercharged by:") were icon images without alt text
+    skillPillars: [
+      {
+        title: 'Digital Product Design',
+        detail: 'End-to-end web and mobile experiences built with structure and craft.',
+      },
+      {
+        title: 'Research & Validation',
+        detail: 'Problem briefs, primary and secondary research, and usability testing.',
+      },
+      {
+        title: 'Systems & Simplification',
+        detail: 'Turning complex flows into intuitive, accessible interfaces.',
+      },
+      {
+        title: 'Brand & Direction',
+        detail: 'Cohesive visual language, typography, and creative direction.',
+      },
+    ],
     tools: [
       'Figma',
-      'TODO: Add the rest of your tools from your Framer icon strip',
+      'Adobe Illustrator',
+      'Framer',
+      'Shopify',
+      'Adobe Photoshop',
+      'Rhino 3D',
+      'Rive',
+      'ChatGPT',
+      'Claude',
+      'Google Gemini',
+    ],
+    toolGroups: [
+      {
+        label: 'Fluent',
+        items: [
+          { id: 'figma', name: 'Figma', note: 'UI & Systems' },
+          { id: 'illustrator', name: 'Illustrator', note: 'Vector & Brand' },
+          { id: 'framer', name: 'Framer', note: 'Web & Motion' },
+          { id: 'shopify', name: 'Shopify', note: 'E-Commerce' },
+        ],
+      },
+      {
+        label: 'Learning',
+        items: [
+          { id: 'photoshop', name: 'Photoshop', note: 'Visual Editing' },
+          { id: 'rhino', name: 'Rhino 3D', note: '3D Modeling' },
+        ],
+      },
+      {
+        label: 'Next project',
+        items: [{ id: 'rive', name: 'Rive', note: 'Interactive Motion' }],
+      },
+    ],
+    aiTools: [
+      { id: 'chatgpt', name: 'ChatGPT' },
+      { id: 'claude', name: 'Claude' },
+      { id: 'gemini', name: 'Gemini' },
     ],
     // TODO: Education section was not present on https://skandhaguhan.framer.website/
     education: ['TODO: Add education details (degree, institution, graduation year)'],

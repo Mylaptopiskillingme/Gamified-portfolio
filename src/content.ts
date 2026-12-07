@@ -16,6 +16,10 @@ import handmadeTalesCover from './assets/projects/handmade-tales/cover.png';
 import handmadeTalesSlide1 from './assets/projects/handmade-tales/slide-1.png';
 import handmadeTalesSlide2 from './assets/projects/handmade-tales/slide-2.png';
 import skandhaPortrait from './assets/portrait-skandha.png';
+import logoBeartown from './assets/logos/beartown.png';
+import logoHandmadeTales from './assets/logos/handmade-tales.png';
+import logoMastered from './assets/logos/mastered.png';
+import logoThetaZero from './assets/logos/thetazero.png';
 
 export type AboutPropKind =
   | 'bookshelf'
@@ -101,6 +105,7 @@ export type QuestLogoId = 'beartown' | 'thetazero' | 'handmade-tales' | 'mastere
 export interface QuestEntry {
   readonly id: string;
   readonly logo: QuestLogoId;
+  readonly logoSrc?: string;
   readonly title: string;
   readonly role: string;
   readonly organisation: string;
@@ -436,6 +441,7 @@ export const CONTENT: PortfolioContent = {
     {
       id: 'quest-beartown',
       logo: 'beartown',
+      logoSrc: logoBeartown,
       title: 'Beartown',
       role: 'Head of Design',
       organisation: 'Beartown',
@@ -451,6 +457,7 @@ export const CONTENT: PortfolioContent = {
     {
       id: 'quest-thetazero',
       logo: 'thetazero',
+      logoSrc: logoThetaZero,
       title: 'ThetaZero',
       role: 'UX Designer',
       organisation: 'ThetaZero',
@@ -464,6 +471,7 @@ export const CONTENT: PortfolioContent = {
     {
       id: 'quest-handmade-tales',
       logo: 'handmade-tales',
+      logoSrc: logoHandmadeTales,
       title: 'Handmade Tales',
       role: 'In-house Designer',
       organisation: 'Handmade Tales',
@@ -479,6 +487,7 @@ export const CONTENT: PortfolioContent = {
     {
       id: 'quest-mastered',
       logo: 'mastered',
+      logoSrc: logoMastered,
       title: 'Mastered',
       role: 'Freelance UI/UX Designer',
       organisation: 'Mastered',

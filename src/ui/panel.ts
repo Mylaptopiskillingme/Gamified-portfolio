@@ -117,10 +117,11 @@ export class PanelManager {
     this.previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-    const { accent, content, onKey, wideStory } = this.buildContent(request);
+    const { accent, content, onKey, wideStory, fixedQuest } = this.buildContent(request);
     this.extraKeyHandler = onKey ?? null;
 
     this.dialog.classList.toggle('panel-dialog--story', Boolean(wideStory));
+    this.dialog.classList.toggle('panel-dialog--quest', Boolean(fixedQuest));
     this.dialog.style.setProperty('--panel-accent', accent);
     this.dialog.replaceChildren(content);
 
@@ -178,6 +179,7 @@ export class PanelManager {
     content: HTMLElement;
     onKey?: (event: KeyboardEvent) => void;
     wideStory?: boolean;
+    fixedQuest?: boolean;
   } {
     switch (request.kind) {
       case 'about': {
@@ -188,6 +190,7 @@ export class PanelManager {
             content: result.element,
             onKey: result.onKey,
             wideStory: true,
+            fixedQuest: true,
           };
         }
         return {
@@ -1195,7 +1198,7 @@ export class PanelManager {
       const logoBadge = document.createElement('span');
       logoBadge.className = 'qboard-detail-logo';
       logoBadge.setAttribute('aria-hidden', 'true');
-      logoBadge.append(this.createCompanyLogoSvg(quest.logo, 34));
+      logoBadge.append(this.createCompanyLogoEl(quest, 44));
 
       const statusStamp = document.createElement('span');
       statusStamp.className =
@@ -1302,7 +1305,7 @@ export class PanelManager {
         const square = document.createElement('span');
         square.className = 'qboard-square';
         square.setAttribute('aria-hidden', 'true');
-        square.append(this.createCompanyLogoSvg(quest.logo, 48));
+        square.append(this.createCompanyLogoEl(quest, 60));
 
         // Company name & dates right below the square
         const metaWrap = document.createElement('span');
@@ -1443,6 +1446,20 @@ export class PanelManager {
         }
       },
     };
+  }
+
+  private createCompanyLogoEl(quest: QuestEntry, size: number): HTMLElement | SVGSVGElement {
+    if (quest.logoSrc) {
+      const img = document.createElement('img');
+      img.className = 'qboard-logo-img';
+      img.src = quest.logoSrc;
+      img.alt = `${quest.organisation} logo`;
+      img.width = size;
+      img.height = size;
+      img.decoding = 'async';
+      return img;
+    }
+    return this.createCompanyLogoSvg(quest.logo, size);
   }
 
   private createCompanyLogoSvg(logo: QuestLogoId, size: number): SVGSVGElement {

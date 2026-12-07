@@ -2273,6 +2273,30 @@ body.is-playing {
 
 /* --- About Me "Work Experience" Interactive Quest Board Panel --- */
 
+.panel-dialog.panel-dialog--quest {
+  height: calc(
+    100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+  );
+  overflow: hidden;
+}
+
+.quest-panel {
+  height: 100%;
+  min-height: 0;
+  gap: 16px;
+}
+
+.quest-panel .panel-header {
+  flex-shrink: 0;
+  margin-bottom: 0;
+}
+
+.quest-panel .story-footer {
+  flex-shrink: 0;
+  margin-top: 0;
+  padding-top: 14px;
+}
+
 .quest-header {
   align-items: center;
   flex-wrap: wrap;
@@ -2323,20 +2347,27 @@ body.is-playing {
   flex: 1;
   display: grid;
   grid-template-columns: minmax(320px, 410px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: clamp(22px, 3vw, 38px);
   align-items: stretch;
   min-height: 0;
+  overflow: hidden;
+  padding: 14px 8px 8px 0;
 }
 
-/* Left Parchment Detail Box */
+/* Left Parchment Detail Box (fixed height, scrollable content) */
 .qboard-detail {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--sand);
   border: 2px solid var(--ink);
   box-shadow:
     inset 2px 2px 0 var(--white),
     inset -2px -2px 0 var(--warm-wood),
     5px 5px 0 var(--coral);
-  padding: clamp(20px, 2.4vw, 30px);
+  padding: clamp(20px, 2.4vw, 28px);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2355,13 +2386,11 @@ body.is-playing {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  background: var(--warm-cream);
+  width: 52px;
+  height: 52px;
+  background: var(--white);
   border: 2px solid var(--ink);
-  box-shadow:
-    inset 2px 2px 0 var(--white),
-    inset -2px -2px 0 var(--warm-wood);
+  overflow: hidden;
 }
 
 .qboard-detail-company {
@@ -2440,10 +2469,12 @@ body.is-playing {
   padding-top: 16px;
 }
 
-/* Right Pixel-Art Wooden Corkboard */
+/* Right Pixel-Art Wooden Corkboard (fixed height, all 4 borders visible) */
 .qboard-frame {
   position: relative;
-  padding: 14px;
+  height: 100%;
+  min-height: 0;
+  padding: 12px;
   background: #5e4234;
   border: 3px solid var(--ink);
   box-shadow:
@@ -2477,6 +2508,7 @@ body.is-playing {
 .qboard-cork {
   position: relative;
   flex: 1;
+  min-height: 0;
   background-color: var(--bark);
   background-image:
     radial-gradient(rgba(94, 66, 52, 0.34) 1px, transparent 1px),
@@ -2487,10 +2519,11 @@ body.is-playing {
   box-shadow:
     inset 4px 4px 0 rgba(20, 18, 31, 0.32),
     inset -3px -3px 0 rgba(232, 216, 176, 0.18);
-  padding: clamp(20px, 2.6vw, 32px) clamp(18px, 2.4vw, 28px);
+  padding: clamp(14px, 2vh, 26px) clamp(16px, 2.2vw, 26px);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: clamp(8px, 1.4vh, 14px);
+  overflow: hidden;
 }
 
 .qboard-heading-wrap {
@@ -2522,7 +2555,7 @@ body.is-playing {
 .qboard-map {
   position: relative;
   flex: 1;
-  min-height: 290px;
+  min-height: 0;
   display: flex;
   align-items: center;
 }
@@ -2626,16 +2659,21 @@ body.is-playing {
 }
 
 .qboard-square {
-  width: 64px;
-  height: 64px;
+  width: 66px;
+  height: 66px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--sand);
+  background: var(--white);
   border: 2px solid var(--ink);
-  box-shadow:
-    inset 2px 2px 0 var(--white),
-    inset -2px -2px 0 var(--warm-wood);
+  overflow: hidden;
+}
+
+.qboard-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .qboard-node-meta {
@@ -2752,6 +2790,10 @@ body.is-playing {
 .quest-resume-view {
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 6px 8px 0;
 }
 
 .quest-resume-list {
@@ -2800,9 +2842,32 @@ body.is-playing {
 }
 
 @media (max-width: 860px) {
+  .panel-dialog.panel-dialog--quest {
+    height: auto;
+    overflow-y: auto;
+  }
+
+  .quest-panel {
+    height: auto;
+  }
+
   .qboard-stage {
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
     gap: 18px;
+    overflow: visible;
+    padding: 14px 0 6px;
+  }
+
+  .qboard-detail,
+  .qboard-frame {
+    height: auto;
+    overflow: visible;
+  }
+
+  .quest-resume-view {
+    overflow: visible;
+    padding: 0;
   }
 
   .qboard-frame {

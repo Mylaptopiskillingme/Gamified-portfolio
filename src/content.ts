@@ -36,6 +36,16 @@ export interface ContactLink {
   readonly isTodo?: boolean;
 }
 
+export interface ContactInfo {
+  readonly email: string;
+  readonly linkedin?: string;
+  readonly behance?: string;
+  readonly resumeUrl?: string;
+  readonly openTo: readonly string[];
+  readonly invitation: string;
+  readonly replyTime?: string;
+}
+
 export interface WorkHistoryItem {
   readonly company: string;
   readonly role: string;
@@ -145,6 +155,7 @@ export interface AboutContent {
   readonly education: readonly string[];
   readonly workHistory: readonly WorkHistoryItem[];
   readonly testimonials: readonly Testimonial[];
+  readonly contact: ContactInfo;
   readonly contactLinks: readonly ContactLink[];
   /** Drives the interactive props in the "About Me" room (1 object = 1 prop). */
   readonly roomSections: readonly AboutSection[];
@@ -367,30 +378,32 @@ export const CONTENT: PortfolioContent = {
         role: 'CEO, Mastered',
       },
     ],
-    // TODO: Direct email / LinkedIn / Behance links were not present in the Framer HTML (Contact uses a Framer form)
+    contact: {
+      email: 'skandhaguhank@gmail.com',
+      linkedin: 'https://www.linkedin.com/in/skandhaguhan-karthikeyan-b4064228b',
+      behance: '',
+      resumeUrl: '/Skandha-Guhan-Resume.pdf',
+      openTo: ['Product Design internships', 'Freelance UX/UI', 'Full-time roles'],
+      invitation:
+        'Whether you have a product idea, a team looking for a thoughtful designer, or just want to talk craft and systems, my inbox is always open.',
+      replyTime: 'Usually replies within 24 hours',
+    },
     contactLinks: [
+      {
+        label: 'Email Skandha',
+        url: 'mailto:skandhaguhank@gmail.com',
+      },
+      {
+        label: 'LinkedIn',
+        url: 'https://www.linkedin.com/in/skandhaguhan-karthikeyan-b4064228b',
+      },
+      {
+        label: 'Résumé (PDF)',
+        url: '/Skandha-Guhan-Resume.pdf',
+      },
       {
         label: 'Framer Portfolio',
         url: 'https://skandhaguhan.framer.website/',
-      },
-      {
-        label: 'About & Contact Page',
-        url: 'https://skandhaguhan.framer.website/about-me',
-      },
-      {
-        label: 'TODO: Add Email (mailto:...)',
-        url: 'https://skandhaguhan.framer.website/about-me',
-        isTodo: true,
-      },
-      {
-        label: 'TODO: Add LinkedIn URL',
-        url: 'https://skandhaguhan.framer.website/about-me',
-        isTodo: true,
-      },
-      {
-        label: 'TODO: Add Behance / Dribbble URL',
-        url: 'https://skandhaguhan.framer.website/about-me',
-        isTodo: true,
       },
     ],
     roomSections: [

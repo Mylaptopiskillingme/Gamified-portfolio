@@ -21,6 +21,7 @@ export interface HudElements {
   readonly mountToggleBtn: HTMLButtonElement;
   readonly muteBtn: HTMLButtonElement;
   readonly helpBtn: HTMLButtonElement;
+  readonly contactBtn: HTMLButtonElement;
   readonly classicToggleBtn: HTMLButtonElement;
   readonly contactToastEl: HTMLElement;
   readonly toastContactBtn: HTMLButtonElement;
@@ -80,6 +81,7 @@ export class HudController {
     });
     this.elements.homeBtn.addEventListener('click', callbacks.onReturnHome);
     this.elements.helpBtn.addEventListener('click', callbacks.onOpenHelp);
+    this.elements.contactBtn.addEventListener('click', callbacks.onOpenContact);
     this.elements.classicToggleBtn.addEventListener('click', callbacks.onOpenClassic);
     this.elements.toastContactBtn.addEventListener('click', callbacks.onOpenContact);
     this.elements.mountToggleBtn.addEventListener('click', () => {
@@ -108,6 +110,10 @@ export class HudController {
       fallback.hidden = true;
     }
     this.syncMuteIcon();
+  }
+
+  public getVisitedHousesCount(): number {
+    return this.visitedPortfolioHouses.size;
   }
 
   public setScene(sceneId: SceneId): void {

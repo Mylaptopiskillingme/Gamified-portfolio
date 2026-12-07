@@ -33,6 +33,7 @@ async function bootstrap(): Promise<void> {
   const mountToggleBtn = requireElement<HTMLButtonElement>('btn-mount-toggle');
   const muteBtn = requireElement<HTMLButtonElement>('btn-mute');
   const helpBtn = requireElement<HTMLButtonElement>('btn-help');
+  const contactBtn = requireElement<HTMLButtonElement>('btn-hud-contact');
   const classicToggleBtn = requireElement<HTMLButtonElement>('btn-classic-toggle');
   const contactToastEl = requireElement<HTMLElement>('hud-contact-toast');
   const toastContactBtn = requireElement<HTMLButtonElement>('btn-toast-contact');
@@ -121,6 +122,14 @@ async function bootstrap(): Promise<void> {
         }
       }
     },
+    {
+      getVisitedHousesCount: () => hud.getVisitedHousesCount(),
+      onGoToWork: () => {
+        panel.close();
+        game.goToHouse('work');
+        canvas.focus();
+      },
+    },
   );
 
   const setClassicMode = async (enabled: boolean): Promise<void> => {
@@ -157,6 +166,7 @@ async function bootstrap(): Promise<void> {
       mountToggleBtn,
       muteBtn,
       helpBtn,
+      contactBtn,
       classicToggleBtn,
       contactToastEl,
       toastContactBtn,
@@ -179,6 +189,7 @@ async function bootstrap(): Promise<void> {
       },
       onOpenContact: () => {
         if (contactSection) {
+          game.getAudio().playPanelOpen();
           panel.open({ kind: 'about', section: contactSection });
         }
       },

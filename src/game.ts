@@ -5,7 +5,7 @@
 
 import { AssetLoader } from './assets/assetLoader';
 import { loadGameSpriteSheets } from './assets/spriteSheets';
-import { GAME, HairVariant, PALETTE, SceneId } from './constants';
+import { GAME, HairVariant, HouseSceneId, PALETTE, SceneId } from './constants';
 import { InteriorScene } from './scenes/interiorScene';
 import { Scene, SceneContext, SceneEnterPayload } from './scenes/scene';
 import { TitleScene } from './scenes/titleScene';
@@ -199,6 +199,13 @@ export class Game {
 
   public getCurrentSceneId(): SceneId {
     return this.activeScene.id;
+  }
+
+  /** Transition directly to a portfolio house (e.g. from panel footer CTA). */
+  public goToHouse(houseId: HouseSceneId): void {
+    if (this.activeScene.id === houseId) return;
+    this.audio.unlock();
+    this.transitionTo(houseId);
   }
 
   /** Return to the Title Screen so the player can change character style/hair anytime. */

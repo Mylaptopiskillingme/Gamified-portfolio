@@ -634,11 +634,11 @@ export class InteriorScene implements Scene {
   private buildAboutRoom(): void {
     const sections = CONTENT.about.roomSections;
     const presetSlots: readonly { x: number; y: number }[] = [
-      { x: 34, y: 36 },
-      { x: 34, y: 88 },
-      { x: 114, y: 36 },
-      { x: 194, y: 88 },
-      { x: 194, y: 36 },
+      { x: 34, y: 88 },  // Bookshelf (swapped with Desk)
+      { x: 34, y: 36 },  // Desk (swapped with Bookshelf)
+      { x: 194, y: 36 }, // Contact (swapped with Quest Board)
+      { x: 194, y: 88 }, // Plant
+      { x: 114, y: 36 }, // Quest Board (swapped with Contact)
     ];
 
     sections.forEach((section, index) => {

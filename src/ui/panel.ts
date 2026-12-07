@@ -44,6 +44,11 @@ const FOCUSABLE_SELECTOR = [
 
 const CLOSE_ANIMATION_MS = 160;
 
+export interface PanelHostHooks {
+  readonly getVisitedHousesCount?: () => number;
+  readonly onGoToWork?: () => void;
+}
+
 export class PanelManager {
   private readonly backdrop: HTMLElement;
   private readonly dialog: HTMLElement;
@@ -51,6 +56,7 @@ export class PanelManager {
   private readonly companions: CompanionStore;
   private readonly audio: AudioSystem;
   private readonly onToggleOpen: (isOpen: boolean) => void;
+  private readonly hostHooks: PanelHostHooks;
 
   private openState = false;
   private closeTimer: number | null = null;
@@ -91,6 +97,7 @@ export class PanelManager {
     companions: CompanionStore,
     audio: AudioSystem,
     onToggleOpen: (isOpen: boolean) => void,
+    hostHooks: PanelHostHooks = {},
   ) {
     this.backdrop = backdrop;
     this.dialog = dialog;
@@ -98,6 +105,7 @@ export class PanelManager {
     this.companions = companions;
     this.audio = audio;
     this.onToggleOpen = onToggleOpen;
+    this.hostHooks = hostHooks;
 
     this.backdrop.addEventListener('click', this.handleBackdropClick);
     window.addEventListener('keydown', this.handleKeyDown, true);
@@ -332,23 +340,7 @@ export class PanelManager {
       }
       body.append(grid);
     } else if (section.contentKind === 'contact') {
-      const intro = document.createElement('p');
-      intro.className = 'panel-copy';
-      intro.textContent = `${about.name} · ${about.role}. Reach out using any link below (opens in a new tab).`;
-      body.append(intro);
-
-      const links = document.createElement('div');
-      links.className = 'panel-link-list';
-      for (const contact of about.contactLinks) {
-        const a = document.createElement('a');
-        a.className = contact.isTodo ? 'btn-secondary is-todo' : 'btn-primary';
-        a.href = contact.url;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.textContent = `${contact.label} ↗`;
-        links.append(a);
-      }
-      body.append(links);
+      return this.renderContactPanel();
     }
 
     root.append(body);
@@ -1626,6 +1618,320 @@ export class PanelManager {
         : 'quest-status quest-status--progress';
     tag.textContent = status === 'completed' ? 'Completed' : 'In progress';
     return tag;
+  }
+
+  /** Redesigned "Say hello" Contact & Links panel (About Me + persistent HUD). */
+  private renderContactPanel(): HTMLElement {
+    const { contact } = CONTENT.about;
+    const root = document.createElement('div');
+    root.className = 'contact-panel';
+
+    // --- Header: "Say hello" + green pixel status light + "Open to: ..." ---
+    const header = document.createElement('div');
+    header.className = 'panel-header contact-header';
+
+    const left = document.createElement('div');
+    const badgeEl = document.createElement('span');
+    badgeEl.className = 'panel-badge';
+    badgeEl.textContent = 'ABOUT ME';
+
+    const title = document.createElement('h2');
+    title.id = 'panel-title';
+    title.className = 'panel-title contact-title';
+    title.textContent = 'Say hello';
+
+    const availLine = document.createElement('p');
+    availLine.className = 'contact-availability';
+
+    const statusLight = document.createElement('span');
+    statusLight.className = 'contact-status-light';
+    statusLight.setAttribute('aria-hidden', 'true');
+
+    const openPrefix = document.createElement('strong');
+    openPrefix.textContent = 'Open to: ';
+
+    const openList = document.createElement('span');
+    openList.textContent = contact.openTo.join(' · ');
+
+    availLine.append(statusLight, openPrefix, openList);
+    left.append(badgeEl, title, availLine);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'panel-close';
+    closeBtn.textContent = 'Esc ✕';
+    closeBtn.setAttribute('aria-label', 'Close panel');
+    closeBtn.addEventListener('click', () => this.close());
+
+    header.append(left, closeBtn);
+    root.append(header);
+
+    // --- Body ---
+    const body = document.createElement('div');
+    body.className = 'contact-body';
+
+    // Invitation copy + optional reply time
+    const introBlock = document.createElement('div');
+    introBlock.className = 'contact-intro-block';
+
+    const invitation = document.createElement('p');
+    invitation.className = 'contact-invitation';
+    invitation.textContent = contact.invitation;
+    introBlock.append(invitation);
+
+    if (contact.replyTime) {
+      const replyLine = document.createElement('p');
+      replyLine.className = 'contact-reply-time';
+      const clockIcon = this.createContactPixelIcon('clock');
+      clockIcon.setAttribute('aria-hidden', 'true');
+      replyLine.append(clockIcon, document.createTextNode(contact.replyTime));
+      introBlock.append(replyLine);
+    }
+
+    body.append(introBlock);
+
+    // Primary row: Large mailto email button + Copy button with aria-live confirmation
+    const primaryRow = document.createElement('div');
+    primaryRow.className = 'contact-primary-row';
+
+    const emailLink = document.createElement('a');
+    emailLink.className = 'btn-primary contact-email-btn';
+    emailLink.href = `mailto:${contact.email}`;
+    const mailIcon = this.createContactPixelIcon('mail');
+    mailIcon.setAttribute('aria-hidden', 'true');
+    const emailLabel = document.createElement('span');
+    emailLabel.className = 'contact-email-addr';
+    emailLabel.textContent = contact.email;
+    emailLink.append(mailIcon, emailLabel);
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn-secondary contact-copy-btn';
+    const copyIcon = this.createContactPixelIcon('copy');
+    copyIcon.setAttribute('aria-hidden', 'true');
+    const copyText = document.createElement('span');
+    copyText.textContent = 'Copy';
+    copyBtn.append(copyIcon, copyText);
+
+    const liveStatus = document.createElement('span');
+    liveStatus.className = 'sr-only';
+    liveStatus.setAttribute('role', 'status');
+    liveStatus.setAttribute('aria-live', 'polite');
+
+    let copyResetTimer: number | null = null;
+    copyBtn.addEventListener('click', () => {
+      const markCopied = (): void => {
+        this.audio.playSelect();
+        copyBtn.classList.add('is-copied');
+        copyText.textContent = 'Copied!';
+        liveStatus.textContent = `Copied ${contact.email} to clipboard`;
+        if (copyResetTimer !== null) window.clearTimeout(copyResetTimer);
+        copyResetTimer = window.setTimeout(() => {
+          copyBtn.classList.remove('is-copied');
+          copyText.textContent = 'Copy';
+          liveStatus.textContent = '';
+          copyResetTimer = null;
+        }, 2200);
+      };
+
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(contact.email).then(markCopied).catch(() => {
+          this.fallbackCopyText(contact.email);
+          markCopied();
+        });
+      } else {
+        this.fallbackCopyText(contact.email);
+        markCopied();
+      }
+    });
+
+    primaryRow.append(emailLink, copyBtn, liveStatus);
+    body.append(primaryRow);
+
+    // Secondary row: Equal-width buttons (LinkedIn, Behance/Dribbble, Résumé PDF)
+    // Automatically hides any button whose URL is missing/empty.
+    const secondaryItems: {
+      readonly icon: 'linkedin' | 'behance' | 'resume';
+      readonly label: string;
+      readonly href: string;
+      readonly download?: string;
+    }[] = [];
+
+    if (contact.linkedin && contact.linkedin.trim().length > 0) {
+      secondaryItems.push({
+        icon: 'linkedin',
+        label: 'LinkedIn',
+        href: contact.linkedin,
+      });
+    }
+    if (contact.behance && contact.behance.trim().length > 0) {
+      secondaryItems.push({
+        icon: 'behance',
+        label: 'Behance',
+        href: contact.behance,
+      });
+    }
+    if (contact.resumeUrl && contact.resumeUrl.trim().length > 0) {
+      secondaryItems.push({
+        icon: 'resume',
+        label: 'Résumé (PDF)',
+        href: contact.resumeUrl,
+        download: 'Skandha-Guhan-Resume.pdf',
+      });
+    }
+
+    if (secondaryItems.length > 0) {
+      const secondaryRow = document.createElement('div');
+      secondaryRow.className = 'contact-secondary-row';
+
+      for (const item of secondaryItems) {
+        const link = document.createElement('a');
+        link.className = 'btn-secondary contact-sec-btn';
+        link.href = item.href;
+        if (item.download) {
+          link.download = item.download;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        } else {
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        }
+        const icon = this.createContactPixelIcon(item.icon);
+        icon.setAttribute('aria-hidden', 'true');
+        const span = document.createElement('span');
+        span.textContent = item.label;
+        link.append(icon, span);
+        secondaryRow.append(link);
+      }
+
+      body.append(secondaryRow);
+    }
+
+    root.append(body);
+
+    // --- Footer: "Houses visited x/3" + "Next: My Work →" (or thank-you line at 3/3) ---
+    const footer = document.createElement('footer');
+    footer.className = 'contact-footer';
+
+    const visitedCount = Math.min(3, Math.max(0, this.hostHooks.getVisitedHousesCount?.() ?? 0));
+    const visitedBadge = document.createElement('span');
+    visitedBadge.className = 'contact-visited-pill';
+    visitedBadge.textContent = `Houses visited ${visitedCount}/3`;
+
+    footer.append(visitedBadge);
+
+    if (visitedCount >= 3) {
+      const thanks = document.createElement('p');
+      thanks.className = 'contact-thanks';
+      thanks.textContent = 'Thanks for exploring the whole village!';
+      footer.append(thanks);
+    } else {
+      const nextWorkBtn = document.createElement('button');
+      nextWorkBtn.type = 'button';
+      nextWorkBtn.className = 'btn-primary contact-next-btn';
+      nextWorkBtn.textContent = 'Next: My Work →';
+      nextWorkBtn.addEventListener('click', () => {
+        this.audio.playInteract();
+        this.hostHooks.onGoToWork?.();
+      });
+      footer.append(nextWorkBtn);
+    }
+
+    root.append(footer);
+    return root;
+  }
+
+  private fallbackCopyText(text: string): void {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    try {
+      document.execCommand('copy');
+    } catch {
+      // Ignore if clipboard fallback is blocked
+    }
+    area.remove();
+  }
+
+  private createContactPixelIcon(
+    kind: 'mail' | 'copy' | 'linkedin' | 'behance' | 'resume' | 'clock',
+  ): SVGSVGElement {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('width', '18');
+    svg.setAttribute('height', '18');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.classList.add('contact-pixel-icon');
+
+    const rectsByKind: Record<
+      'mail' | 'copy' | 'linkedin' | 'behance' | 'resume' | 'clock',
+      readonly [number, number, number, number, string][]
+    > = {
+      mail: [
+        [1, 2, 10, 8, PALETTE.WARM_CREAM],
+        [1, 2, 10, 1, PALETTE.HAIR_YELLOW],
+        [2, 3, 2, 1, PALETTE.CORAL],
+        [8, 3, 2, 1, PALETTE.CORAL],
+        [4, 4, 4, 1, PALETTE.CORAL],
+        [5, 5, 2, 1, PALETTE.CORAL_SHADOW],
+      ],
+      copy: [
+        [3, 1, 7, 7, PALETTE.INK],
+        [4, 2, 5, 5, PALETTE.WHITE],
+        [1, 4, 7, 7, PALETTE.INK],
+        [2, 5, 5, 5, PALETTE.WARM_CREAM],
+        [3, 7, 3, 1, PALETTE.DARK_STONE],
+      ],
+      linkedin: [
+        [1, 1, 10, 10, PALETTE.INDIGO],
+        [3, 3, 1, 1, PALETTE.WHITE],
+        [3, 5, 1, 4, PALETTE.WHITE],
+        [5, 5, 1, 4, PALETTE.WHITE],
+        [6, 5, 2, 1, PALETTE.WHITE],
+        [8, 6, 1, 3, PALETTE.WHITE],
+      ],
+      behance: [
+        [1, 1, 10, 10, PALETTE.INDIGO_SHADOW],
+        [2, 3, 3, 6, PALETTE.WHITE],
+        [3, 4, 1, 1, PALETTE.INDIGO_SHADOW],
+        [3, 7, 1, 1, PALETTE.INDIGO_SHADOW],
+        [7, 4, 3, 1, PALETTE.MINT_LIGHT],
+        [7, 6, 3, 3, PALETTE.WHITE],
+        [8, 7, 1, 1, PALETTE.INDIGO_SHADOW],
+      ],
+      resume: [
+        [2, 1, 7, 10, PALETTE.INK],
+        [3, 2, 5, 8, PALETTE.WHITE],
+        [7, 1, 2, 2, PALETTE.CORAL],
+        [4, 4, 3, 1, PALETTE.CORAL_SHADOW],
+        [4, 6, 3, 1, PALETTE.INK],
+        [4, 8, 2, 1, PALETTE.INK],
+      ],
+      clock: [
+        [3, 1, 6, 10, PALETTE.INK],
+        [1, 3, 10, 6, PALETTE.INK],
+        [3, 2, 6, 8, PALETTE.WARM_CREAM],
+        [2, 3, 8, 6, PALETTE.WARM_CREAM],
+        [5, 3, 1, 3, PALETTE.CORAL_SHADOW],
+        [5, 5, 3, 1, PALETTE.INK],
+      ],
+    };
+
+    for (const [x, y, w, h, fill] of rectsByKind[kind]) {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', String(x));
+      r.setAttribute('y', String(y));
+      r.setAttribute('width', String(w));
+      r.setAttribute('height', String(h));
+      r.setAttribute('fill', fill);
+      svg.append(r);
+    }
+    return svg;
   }
 
   /* --- 2. My Work Project Preview + Key Image Carousel --- */

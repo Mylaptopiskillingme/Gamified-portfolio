@@ -17,11 +17,13 @@ import {
   AiWorkflowStage,
   CONTENT,
   ProjectContent,
+  QuestEntry,
+  QuestLogoId,
   ToolIconId,
 } from '../content';
 import { AudioSystem } from '../systems/audio';
 import { CompanionStore, MountDef, PetDef } from '../systems/companions';
-import { openCaseStudyPip } from './caseStudyPip';
+import { openCaseStudyPip, openUrlPip } from './caseStudyPip';
 
 export type PanelRequest =
   | { readonly kind: 'about'; readonly section: AboutSection }
@@ -54,6 +56,7 @@ export class PanelManager {
   private closeTimer: number | null = null;
   private previouslyFocused: HTMLElement | null = null;
   private extraKeyHandler: ((event: KeyboardEvent) => void) | null = null;
+  private readonly readQuestIds = new Set<string>();
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
     if (!this.openState) return;
@@ -177,7 +180,16 @@ export class PanelManager {
     wideStory?: boolean;
   } {
     switch (request.kind) {
-      case 'about':
+      case 'about': {
+        if (request.section.contentKind === 'quests') {
+          const result = this.renderQuestLogPanel(request.section);
+          return {
+            accent: PALETTE.CORAL,
+            content: result.element,
+            onKey: result.onKey,
+            wideStory: true,
+          };
+        }
         return {
           accent: PALETTE.CORAL,
           content: this.renderAboutSection(request.section),
@@ -185,6 +197,7 @@ export class PanelManager {
             request.section.contentKind === 'bio' ||
             request.section.contentKind === 'skills-tools',
         };
+      }
       case 'project': {
         const result = this.renderProjectPanel(request.project);
         return {
@@ -826,7 +839,7 @@ export class PanelManager {
       const nextBtn = document.createElement('button');
       nextBtn.type = 'button';
       nextBtn.className = 'btn-primary story-next-btn';
-      nextBtn.textContent = 'Next: Experience →';
+      nextBtn.textContent = `Next: ${nextSection.panelTitle} →`;
       nextBtn.addEventListener('click', () => {
         this.audio.playInteract();
         this.open({ kind: 'about', section: nextSection });
@@ -952,6 +965,650 @@ export class PanelManager {
       svg.append(r);
     }
     return svg;
+  }
+
+  /**
+   * Full-screen "Work Experience" Quest Board panel:
+   * - Left: Parchment detail box with selected company name, role/dates, and bullet points from resume
+   * - Right: Pixel-art wooden corkboard titled "Work experience" with 4 interconnected square company nodes
+   * - Top bar: Read counter + Résumé view toggle + Esc close
+   */
+  private renderQuestLogPanel(section: AboutSection): {
+    element: HTMLElement;
+    onKey: (event: KeyboardEvent) => void;
+  } {
+    const quests = CONTENT.quests;
+    let activeIndex = 0;
+    let isResumeView = false;
+
+    if (quests[0]) {
+      this.readQuestIds.add(quests[0].id);
+    }
+
+    const root = document.createElement('div');
+    root.className = 'story-panel quest-panel';
+
+    // Header with visited counter + Résumé view toggle + Esc close
+    const header = document.createElement('div');
+    header.className = 'panel-header quest-header';
+
+    const headerLeft = document.createElement('div');
+    const badgeEl = document.createElement('span');
+    badgeEl.className = 'panel-badge';
+    badgeEl.textContent = 'ABOUT ME';
+
+    const title = document.createElement('h2');
+    title.id = 'panel-title';
+    title.className = 'panel-title';
+    title.textContent = section.panelTitle;
+
+    const sub = document.createElement('p');
+    sub.className = 'panel-subtitle';
+    sub.textContent = section.subtitle;
+
+    headerLeft.append(badgeEl, title, sub);
+
+    const headerRight = document.createElement('div');
+    headerRight.className = 'quest-header-controls';
+
+    const readCounter = document.createElement('span');
+    readCounter.className = 'quest-read-counter';
+    readCounter.setAttribute('aria-live', 'polite');
+
+    const resumeToggle = document.createElement('button');
+    resumeToggle.type = 'button';
+    resumeToggle.className = 'btn-secondary quest-resume-toggle';
+    resumeToggle.setAttribute('aria-pressed', 'false');
+    resumeToggle.textContent = 'Résumé view';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'panel-close';
+    closeBtn.textContent = 'Esc ✕';
+    closeBtn.setAttribute('aria-label', 'Close panel');
+    closeBtn.addEventListener('click', () => this.close());
+
+    headerRight.append(readCounter, resumeToggle, closeBtn);
+    header.append(headerLeft, headerRight);
+    root.append(header);
+
+    // --- Main Two-Column Quest Board Stage (Left: Detail Box, Right: Corkboard Map) ---
+    const boardStage = document.createElement('div');
+    boardStage.className = 'qboard-stage';
+
+    const detailBox = document.createElement('section');
+    detailBox.className = 'qboard-detail';
+    detailBox.setAttribute('aria-label', 'Selected company experience');
+
+    const boardFrame = document.createElement('div');
+    boardFrame.className = 'qboard-frame';
+    boardFrame.setAttribute('aria-label', 'Work experience quest board');
+
+    // Decorative pixel compass emblem at top-center + warm pixel lantern at top-left
+    const compassWrap = document.createElement('span');
+    compassWrap.className = 'qboard-compass';
+    compassWrap.setAttribute('aria-hidden', 'true');
+    compassWrap.append(this.createPixelCompassSvg());
+
+    const lanternWrap = document.createElement('span');
+    lanternWrap.className = 'qboard-lantern';
+    lanternWrap.setAttribute('aria-hidden', 'true');
+    lanternWrap.append(this.createPixelLanternSvg());
+
+    const cork = document.createElement('div');
+    cork.className = 'qboard-cork';
+
+    const boardHeadingWrap = document.createElement('div');
+    boardHeadingWrap.className = 'qboard-heading-wrap';
+
+    const boardHeading = document.createElement('h3');
+    boardHeading.className = 'qboard-heading';
+    boardHeading.textContent = 'Work experience';
+
+    const boardHint = document.createElement('p');
+    boardHint.className = 'qboard-hint';
+    boardHint.textContent = 'Select a company on the trail to inspect';
+
+    boardHeadingWrap.append(boardHeading, boardHint);
+
+    // Interconnected 4-node zigzag map container
+    const mapArea = document.createElement('div');
+    mapArea.className = 'qboard-map';
+
+    // Crisp connecting path lines between the 4 squares (desktop zigzag)
+    const ns = 'http://www.w3.org/2000/svg';
+    const trailSvg = document.createElementNS(ns, 'svg');
+    trailSvg.setAttribute('class', 'qboard-trail');
+    trailSvg.setAttribute('viewBox', '0 0 100 100');
+    trailSvg.setAttribute('preserveAspectRatio', 'none');
+    trailSvg.setAttribute('aria-hidden', 'true');
+
+    const shadowLine = document.createElementNS(ns, 'polyline');
+    shadowLine.setAttribute('points', '13,34 38,70 63,34 88,70');
+    shadowLine.setAttribute('fill', 'none');
+    shadowLine.setAttribute('stroke', PALETTE.INK);
+    shadowLine.setAttribute('stroke-width', '2.6');
+    shadowLine.setAttribute('vector-effect', 'non-scaling-stroke');
+
+    const mainLine = document.createElementNS(ns, 'polyline');
+    mainLine.setAttribute('points', '13,34 38,70 63,34 88,70');
+    mainLine.setAttribute('fill', 'none');
+    mainLine.setAttribute('stroke', PALETTE.WARM_CREAM);
+    mainLine.setAttribute('stroke-width', '1.6');
+    mainLine.setAttribute('stroke-dasharray', '6 4');
+    mainLine.setAttribute('vector-effect', 'non-scaling-stroke');
+
+    trailSvg.append(shadowLine, mainLine);
+
+    const nodesGrid = document.createElement('ul');
+    nodesGrid.className = 'qboard-nodes';
+    nodesGrid.setAttribute('aria-label', 'Companies worked at');
+
+    mapArea.append(trailSvg, nodesGrid);
+    cork.append(boardHeadingWrap, mapArea);
+    boardFrame.append(compassWrap, lanternWrap, cork);
+    boardStage.append(detailBox, boardFrame);
+
+    // --- Plain Résumé View ---
+    const resumeView = document.createElement('div');
+    resumeView.className = 'quest-resume-view';
+    resumeView.hidden = true;
+
+    const renderResumeList = (): void => {
+      resumeView.replaceChildren();
+      const ul = document.createElement('ul');
+      ul.className = 'quest-resume-list';
+
+      // Display newest-first in Résumé view
+      for (const q of [...quests].reverse()) {
+        const li = document.createElement('li');
+        li.className = 'quest-resume-row';
+
+        const top = document.createElement('div');
+        top.className = 'quest-resume-top';
+
+        const roleOrg = document.createElement('div');
+        roleOrg.className = 'quest-resume-role-org';
+        const roleStrong = document.createElement('strong');
+        roleStrong.textContent = q.role;
+        const orgSpan = document.createElement('span');
+        orgSpan.textContent = q.domain
+          ? ` · ${q.organisation} · ${q.domain}`
+          : ` · ${q.organisation}`;
+        roleOrg.append(roleStrong, orgSpan);
+
+        const meta = document.createElement('div');
+        meta.className = 'quest-resume-meta';
+        const dates = document.createElement('span');
+        dates.className = 'quest-dates';
+        dates.textContent = q.dates;
+        const statusTag = this.createQuestStatusTag(q.status);
+        meta.append(dates, statusTag);
+
+        top.append(roleOrg, meta);
+
+        const bullets = document.createElement('ul');
+        bullets.className = 'qboard-bullets qboard-bullets--compact';
+        for (const point of q.highlights) {
+          const item = document.createElement('li');
+          item.textContent = point;
+          bullets.append(item);
+        }
+
+        li.append(top, bullets);
+
+        if (q.caseStudyUrl) {
+          const csBtn = document.createElement('button');
+          csBtn.type = 'button';
+          csBtn.className = 'btn-secondary quest-resume-link';
+          csBtn.textContent = 'View case study ↗';
+          csBtn.addEventListener('click', () => {
+            this.audio.playInteract();
+            openUrlPip({
+              title: `${q.organisation} — Case Study`,
+              url: q.caseStudyUrl!,
+              badge: 'CASE STUDY',
+            });
+          });
+          li.append(csBtn);
+        }
+
+        ul.append(li);
+      }
+
+      resumeView.append(ul);
+    };
+
+    const nodeButtons: HTMLButtonElement[] = [];
+
+    const updateReadCounter = (): void => {
+      const readCount = quests.filter((q) => this.readQuestIds.has(q.id)).length;
+      readCounter.textContent = `${readCount}/${quests.length} visited`;
+    };
+
+    const renderDetailBox = (quest: QuestEntry): void => {
+      detailBox.replaceChildren();
+
+      const topBar = document.createElement('div');
+      topBar.className = 'qboard-detail-top';
+
+      const logoBadge = document.createElement('span');
+      logoBadge.className = 'qboard-detail-logo';
+      logoBadge.setAttribute('aria-hidden', 'true');
+      logoBadge.append(this.createCompanyLogoSvg(quest.logo, 34));
+
+      const statusStamp = document.createElement('span');
+      statusStamp.className =
+        quest.status === 'completed'
+          ? 'quest-stamp quest-stamp--completed'
+          : 'quest-stamp quest-stamp--progress';
+      statusStamp.textContent = quest.status === 'completed' ? 'COMPLETED' : 'IN PROGRESS';
+
+      topBar.append(logoBadge, statusStamp);
+
+      const nameEl = document.createElement('h3');
+      nameEl.className = 'qboard-detail-company';
+      nameEl.textContent = quest.organisation;
+
+      const roleLine = document.createElement('p');
+      roleLine.className = 'qboard-detail-role';
+      roleLine.textContent = quest.domain
+        ? `${quest.role} · ${quest.domain}`
+        : quest.role;
+
+      const dateLine = document.createElement('p');
+      dateLine.className = 'qboard-detail-dates';
+      dateLine.textContent = quest.dates;
+
+      const divider = document.createElement('div');
+      divider.className = 'qboard-detail-divider';
+
+      const listHeading = document.createElement('h4');
+      listHeading.className = 'story-section-label';
+      listHeading.textContent = 'What I did';
+
+      const bullets = document.createElement('ul');
+      bullets.className = 'qboard-bullets';
+      for (const point of quest.highlights) {
+        const li = document.createElement('li');
+        li.textContent = point;
+        bullets.append(li);
+      }
+
+      detailBox.append(topBar, nameEl, roleLine, dateLine, divider, listHeading, bullets);
+
+      if (quest.caseStudyUrl) {
+        const actions = document.createElement('div');
+        actions.className = 'qboard-detail-actions';
+
+        const csBtn = document.createElement('button');
+        csBtn.type = 'button';
+        csBtn.className = 'btn-primary quest-casestudy-btn';
+        csBtn.textContent = 'View case study ↗';
+        csBtn.addEventListener('click', () => {
+          this.audio.playInteract();
+          openUrlPip({
+            title: `${quest.organisation} — Case Study`,
+            url: quest.caseStudyUrl!,
+            badge: 'CASE STUDY',
+          });
+        });
+
+        actions.append(csBtn);
+        detailBox.append(actions);
+      }
+    };
+
+    const pinColors = [PALETTE.CORAL, PALETTE.INDIGO_LIGHT, PALETTE.HAIR_YELLOW, PALETTE.MINT];
+
+    const renderNodes = (): void => {
+      nodesGrid.replaceChildren();
+      nodeButtons.length = 0;
+
+      quests.forEach((quest, idx) => {
+        const li = document.createElement('li');
+        li.className = `qboard-node-item qboard-node-item--${idx % 2 === 0 ? 'high' : 'low'}`;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'qboard-node';
+        const isActive = idx === activeIndex;
+        const isRead = this.readQuestIds.has(quest.id);
+        if (isActive) {
+          btn.classList.add('is-active');
+          btn.setAttribute('aria-current', 'true');
+        }
+        btn.setAttribute(
+          'aria-label',
+          `${quest.organisation}, ${quest.role}, ${quest.dates}`,
+        );
+
+        // Pixel push-pin at top center of the square
+        const pin = document.createElement('span');
+        pin.className = 'qboard-pin';
+        pin.style.background = pinColors[idx % pinColors.length];
+        pin.setAttribute('aria-hidden', 'true');
+
+        // Visited tick at top-right corner once inspected
+        if (isRead) {
+          const tick = document.createElement('span');
+          tick.className = 'qboard-node-tick';
+          tick.setAttribute('aria-label', 'Visited');
+          tick.textContent = '✓';
+          btn.append(tick);
+        }
+
+        // Square company logo tile
+        const square = document.createElement('span');
+        square.className = 'qboard-square';
+        square.setAttribute('aria-hidden', 'true');
+        square.append(this.createCompanyLogoSvg(quest.logo, 48));
+
+        // Company name & dates right below the square
+        const metaWrap = document.createElement('span');
+        metaWrap.className = 'qboard-node-meta';
+
+        const companyName = document.createElement('span');
+        companyName.className = 'qboard-node-name';
+        companyName.textContent = quest.organisation;
+
+        const datesEl = document.createElement('span');
+        datesEl.className = 'qboard-node-dates';
+        datesEl.textContent = quest.dates;
+
+        metaWrap.append(companyName, datesEl);
+        btn.append(pin, square, metaWrap);
+
+        btn.addEventListener('click', () => {
+          selectQuest(idx);
+        });
+
+        li.append(btn);
+        nodesGrid.append(li);
+        nodeButtons.push(btn);
+      });
+    };
+
+    const selectQuest = (idx: number): void => {
+      if (quests.length === 0) return;
+      activeIndex = (idx + quests.length) % quests.length;
+      const selected = quests[activeIndex];
+      this.readQuestIds.add(selected.id);
+      this.audio.playSelect();
+      updateReadCounter();
+      renderNodes();
+      renderDetailBox(selected);
+    };
+
+    resumeToggle.addEventListener('click', () => {
+      isResumeView = !isResumeView;
+      resumeToggle.setAttribute('aria-pressed', String(isResumeView));
+      resumeToggle.classList.toggle('is-active', isResumeView);
+      resumeToggle.textContent = isResumeView ? 'Quest board' : 'Résumé view';
+      boardStage.hidden = isResumeView;
+      resumeView.hidden = !isResumeView;
+      if (isResumeView) {
+        for (const q of quests) {
+          this.readQuestIds.add(q.id);
+        }
+        updateReadCounter();
+        renderResumeList();
+      } else {
+        renderNodes();
+      }
+      this.audio.playSelect();
+    });
+
+    updateReadCounter();
+    renderNodes();
+    if (quests[0]) {
+      renderDetailBox(quests[0]);
+    }
+
+    root.append(boardStage, resumeView);
+
+    // --- Footer: 5 Progress Dots + Previous + Esc to close ---
+    const footer = document.createElement('footer');
+    footer.className = 'story-footer';
+
+    const dotsNav = document.createElement('nav');
+    dotsNav.className = 'story-dots';
+    dotsNav.setAttribute('aria-label', 'About Me sections');
+
+    const roomSections = CONTENT.about.roomSections;
+    const currentRoomIdx = Math.max(
+      0,
+      roomSections.findIndex((s) => s.id === section.id),
+    );
+
+    roomSections.forEach((roomSec, index) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'story-dot';
+      if (index === currentRoomIdx) {
+        dot.classList.add('is-active');
+        dot.setAttribute('aria-current', 'step');
+      }
+      dot.setAttribute(
+        'aria-label',
+        `${index + 1} of ${roomSections.length}: ${roomSec.panelTitle}`,
+      );
+      dot.title = roomSec.panelTitle;
+      dot.addEventListener('click', () => {
+        if (roomSec.id === section.id) return;
+        this.audio.playSelect();
+        this.open({ kind: 'about', section: roomSec });
+      });
+      dotsNav.append(dot);
+    });
+
+    const footerRight = document.createElement('div');
+    footerRight.className = 'story-footer-actions';
+
+    const prevRoom = roomSections[currentRoomIdx - 1];
+    if (prevRoom) {
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'btn-secondary skills-prev-btn';
+      prevBtn.textContent = `← ${prevRoom.panelTitle}`;
+      prevBtn.addEventListener('click', () => {
+        this.audio.playSelect();
+        this.open({ kind: 'about', section: prevRoom });
+      });
+      footerRight.append(prevBtn);
+    }
+
+    const escHint = document.createElement('span');
+    escHint.className = 'story-esc-hint';
+    const kbd = document.createElement('kbd');
+    kbd.textContent = 'Esc';
+    escHint.append(kbd, document.createTextNode(' to close'));
+    footerRight.append(escHint);
+
+    footer.append(dotsNav, footerRight);
+    root.append(footer);
+
+    return {
+      element: root,
+      onKey: (event: KeyboardEvent) => {
+        if (isResumeView || quests.length <= 1) return;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          event.preventDefault();
+          selectQuest(activeIndex + 1);
+          nodeButtons[activeIndex]?.focus();
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          selectQuest(activeIndex - 1);
+          nodeButtons[activeIndex]?.focus();
+        }
+      },
+    };
+  }
+
+  private createCompanyLogoSvg(logo: QuestLogoId, size: number): SVGSVGElement {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', String(size));
+    svg.setAttribute('height', String(size));
+    svg.setAttribute('shape-rendering', 'crispEdges');
+
+    const rectsByLogo: Record<
+      QuestLogoId,
+      readonly [number, number, number, number, string][]
+    > = {
+      // Beartown: cozy pixel bear emblem (merchandise brand)
+      beartown: [
+        [2, 2, 4, 4, PALETTE.DEEP_TIMBER],
+        [10, 2, 4, 4, PALETTE.DEEP_TIMBER],
+        [3, 3, 2, 2, PALETTE.WARM_WOOD],
+        [11, 3, 2, 2, PALETTE.WARM_WOOD],
+        [3, 4, 10, 10, PALETTE.BARK],
+        [4, 3, 8, 1, PALETTE.BARK],
+        [4, 13, 8, 1, PALETTE.DEEP_TIMBER],
+        [5, 8, 6, 4, PALETTE.WARM_CREAM],
+        [5, 6, 2, 2, PALETTE.INK],
+        [9, 6, 2, 2, PALETTE.INK],
+        [7, 9, 2, 1, PALETTE.INK],
+        [6, 11, 4, 1, PALETTE.DEEP_TIMBER],
+      ],
+      // ThetaZero: crisp geometric pixel Theta + 0 mark
+      thetazero: [
+        [1, 1, 14, 14, PALETTE.INDIGO_SHADOW],
+        [2, 2, 12, 12, PALETTE.INDIGO],
+        // Pixel Theta (left)
+        [3, 4, 4, 1, PALETTE.WHITE],
+        [3, 11, 4, 1, PALETTE.WHITE],
+        [3, 5, 1, 6, PALETTE.WHITE],
+        [6, 5, 1, 6, PALETTE.WHITE],
+        [4, 7, 2, 2, PALETTE.MINT_LIGHT],
+        // Pixel Zero (right)
+        [9, 4, 4, 1, PALETTE.HAIR_YELLOW],
+        [9, 11, 4, 1, PALETTE.HAIR_YELLOW],
+        [9, 5, 1, 6, PALETTE.HAIR_YELLOW],
+        [12, 5, 1, 6, PALETTE.HAIR_YELLOW],
+        [10, 7, 2, 2, PALETTE.INDIGO_LIGHT],
+      ],
+      // Handmade Tales: artisan craft heart & golden thread mark
+      'handmade-tales': [
+        [1, 1, 14, 14, PALETTE.WARM_CREAM],
+        [2, 2, 12, 12, PALETTE.SAND],
+        // Warm coral craft heart
+        [4, 4, 3, 2, PALETTE.CORAL],
+        [9, 4, 3, 2, PALETTE.CORAL],
+        [3, 5, 10, 3, PALETTE.CORAL],
+        [4, 8, 8, 2, PALETTE.CORAL],
+        [6, 10, 4, 2, PALETTE.CORAL_SHADOW],
+        [7, 12, 2, 1, PALETTE.CORAL_SHADOW],
+        // Golden stitch sparkle
+        [5, 6, 2, 1, PALETTE.WARM_CREAM],
+        [9, 6, 2, 1, PALETTE.HAIR_YELLOW],
+        [7, 8, 2, 1, PALETTE.HAIR_YELLOW],
+      ],
+      // Mastered: online learning crown / bold M crest
+      mastered: [
+        [1, 1, 14, 14, PALETTE.INK],
+        [2, 2, 12, 12, PALETTE.PINE_SHADOW],
+        // Bold golden-mint M crest
+        [3, 4, 2, 8, PALETTE.HAIR_YELLOW],
+        [11, 4, 2, 8, PALETTE.HAIR_YELLOW],
+        [5, 5, 2, 3, PALETTE.WARM_CREAM],
+        [9, 5, 2, 3, PALETTE.WARM_CREAM],
+        [7, 7, 2, 3, PALETTE.MINT_LIGHT],
+        // Top learning spark
+        [7, 3, 2, 2, PALETTE.MINT_LIGHT],
+      ],
+    };
+
+    for (const [x, y, w, h, fill] of rectsByLogo[logo]) {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', String(x));
+      r.setAttribute('y', String(y));
+      r.setAttribute('width', String(w));
+      r.setAttribute('height', String(h));
+      r.setAttribute('fill', fill);
+      svg.append(r);
+    }
+    return svg;
+  }
+
+  private createPixelCompassSvg(): SVGSVGElement {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('width', '28');
+    svg.setAttribute('height', '28');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+
+    const rects: readonly [number, number, number, number, string][] = [
+      [3, 0, 6, 12, PALETTE.INK],
+      [0, 3, 12, 6, PALETTE.INK],
+      [2, 1, 8, 10, PALETTE.INK],
+      [1, 2, 10, 8, PALETTE.INK],
+      [3, 1, 6, 10, PALETTE.HAIR_YELLOW_DARK],
+      [1, 3, 10, 6, PALETTE.HAIR_YELLOW_DARK],
+      [3, 2, 6, 8, PALETTE.WARM_CREAM],
+      [2, 3, 8, 6, PALETTE.WARM_CREAM],
+      [5, 2, 2, 4, PALETTE.CORAL],
+      [5, 6, 2, 4, PALETTE.DEEP_TIMBER],
+      [3, 5, 6, 2, PALETTE.WARM_WOOD],
+      [5, 5, 2, 2, PALETTE.HAIR_YELLOW],
+    ];
+
+    for (const [x, y, w, h, fill] of rects) {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', String(x));
+      r.setAttribute('y', String(y));
+      r.setAttribute('width', String(w));
+      r.setAttribute('height', String(h));
+      r.setAttribute('fill', fill);
+      svg.append(r);
+    }
+    return svg;
+  }
+
+  private createPixelLanternSvg(): SVGSVGElement {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 12 16');
+    svg.setAttribute('width', '24');
+    svg.setAttribute('height', '32');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+
+    const rects: readonly [number, number, number, number, string][] = [
+      [4, 0, 4, 2, PALETTE.INK],
+      [5, 1, 2, 1, PALETTE.WARM_WOOD],
+      [2, 2, 8, 2, PALETTE.INK],
+      [3, 3, 6, 1, PALETTE.DEEP_TIMBER],
+      [2, 4, 8, 8, PALETTE.INK],
+      [3, 5, 6, 6, PALETTE.HAIR_YELLOW],
+      [4, 6, 4, 4, PALETTE.WARM_CREAM],
+      [5, 7, 2, 2, PALETTE.WHITE],
+      [2, 12, 8, 3, PALETTE.INK],
+      [3, 13, 6, 1, PALETTE.DEEP_TIMBER],
+      [4, 15, 4, 1, PALETTE.INK],
+    ];
+
+    for (const [x, y, w, h, fill] of rects) {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', String(x));
+      r.setAttribute('y', String(y));
+      r.setAttribute('width', String(w));
+      r.setAttribute('height', String(h));
+      r.setAttribute('fill', fill);
+      svg.append(r);
+    }
+    return svg;
+  }
+
+  private createQuestStatusTag(status: QuestEntry['status']): HTMLElement {
+    const tag = document.createElement('span');
+    tag.className =
+      status === 'completed'
+        ? 'quest-status quest-status--completed'
+        : 'quest-status quest-status--progress';
+    tag.textContent = status === 'completed' ? 'Completed' : 'In progress';
+    return tag;
   }
 
   /* --- 2. My Work Project Preview + Key Image Carousel --- */

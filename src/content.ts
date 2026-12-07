@@ -5,6 +5,7 @@
  * One-object additions:
  * - Add a project       -> append 1 object to `CONTENT.projects`
  * - Add an About prop   -> append 1 object to `CONTENT.about.roomSections`
+ * - Add a Quest         -> append 1 object to `CONTENT.quests`
  * - Add an AI stage     -> append 1 object to `CONTENT.aiWorkflow`
  */
 
@@ -94,13 +95,29 @@ export interface ToolGroup {
   readonly items: readonly ToolItem[];
 }
 
+export type QuestStatus = 'completed' | 'in-progress';
+export type QuestLogoId = 'beartown' | 'thetazero' | 'handmade-tales' | 'mastered';
+
+export interface QuestEntry {
+  readonly id: string;
+  readonly logo: QuestLogoId;
+  readonly title: string;
+  readonly role: string;
+  readonly organisation: string;
+  readonly domain?: string;
+  readonly dates: string;
+  readonly status: QuestStatus;
+  readonly highlights: readonly string[];
+  readonly caseStudyUrl?: string;
+}
+
 export interface AboutSection {
   readonly id: string;
   readonly propKind: AboutPropKind;
   readonly propLabel: string;
   readonly panelTitle: string;
   readonly subtitle: string;
-  readonly contentKind: 'bio' | 'skills-tools' | 'experience-education' | 'chapters' | 'contact';
+  readonly contentKind: 'bio' | 'skills-tools' | 'quests' | 'experience-education' | 'chapters' | 'contact';
 }
 
 export interface AboutContent {
@@ -157,6 +174,8 @@ export interface AiWorkflowStage {
 
 export interface PortfolioContent {
   readonly about: AboutContent;
+  /** Work experience entries rendered in the About Me "Quest Log" (1 object = 1 quest). */
+  readonly quests: readonly QuestEntry[];
   readonly projects: readonly ProjectContent[];
   readonly aiIntro: {
     readonly heading: string;
@@ -389,10 +408,10 @@ export const CONTENT: PortfolioContent = {
       {
         id: 'about-photo',
         propKind: 'photo',
-        propLabel: 'PHOTO',
-        panelTitle: 'Experience & Education',
-        subtitle: "Here's where I've left my footprints",
-        contentKind: 'experience-education',
+        propLabel: 'CONTACT',
+        panelTitle: 'Contact & Links',
+        subtitle: 'Open for work — say hello',
+        contentKind: 'contact',
       },
       {
         id: 'about-plant',
@@ -405,13 +424,74 @@ export const CONTENT: PortfolioContent = {
       {
         id: 'about-noticeboard',
         propKind: 'noticeboard',
-        propLabel: 'NOTICEBOARD',
-        panelTitle: 'Contact & Links',
-        subtitle: 'Open for work — say hello',
-        contentKind: 'contact',
+        propLabel: 'QUEST BOARD',
+        panelTitle: 'Work Experience',
+        subtitle: 'Four design roles since December 2024',
+        contentKind: 'quests',
       },
     ],
   },
+
+  quests: [
+    {
+      id: 'quest-beartown',
+      logo: 'beartown',
+      title: 'Beartown',
+      role: 'Head of Design',
+      organisation: 'Beartown',
+      domain: 'Merchandise brand',
+      dates: 'Dec 2024 – Aug 2025',
+      status: 'completed',
+      highlights: [
+        'Set product and brand direction with leadership, aligned to business goals.',
+        'Designed T-shirt graphics and product assets for the merchandise line.',
+        'Established a design system and guidelines so the brand stays consistent without me.',
+      ],
+    },
+    {
+      id: 'quest-thetazero',
+      logo: 'thetazero',
+      title: 'ThetaZero',
+      role: 'UX Designer',
+      organisation: 'ThetaZero',
+      dates: 'Jun – Jul 2025',
+      status: 'completed',
+      highlights: [
+        'Ran user research and field studies to test product ideas and surface real user pain points.',
+        'Turned the findings into sitemaps and user journey flows that shaped navigation, working closely with stakeholders on usability.',
+      ],
+    },
+    {
+      id: 'quest-handmade-tales',
+      logo: 'handmade-tales',
+      title: 'Handmade Tales',
+      role: 'In-house Designer',
+      organisation: 'Handmade Tales',
+      domain: 'E-commerce brand',
+      dates: 'Aug 2025 – Jan 2026',
+      status: 'completed',
+      highlights: [
+        "Designed and launched the company's Shopify website from concept to live: information architecture, wireframes, prototypes, responsive UI and custom sections.",
+        'Revamped the brand identity, aligning it with business goals and customer needs.',
+      ],
+      caseStudyUrl: 'https://skandhaguhan.framer.website/handmade-tales',
+    },
+    {
+      id: 'quest-mastered',
+      logo: 'mastered',
+      title: 'Mastered',
+      role: 'Freelance UI/UX Designer',
+      organisation: 'Mastered',
+      domain: 'Online learning app',
+      dates: 'May – Jul 2026',
+      status: 'in-progress',
+      highlights: [
+        "Designed the app's complete interface and design system, from onboarding through to lessons, working directly with the CEO and CTO.",
+        "Shaped the course page's information hierarchy, including a color-coded tag system for difficulty and duration.",
+        'Added marketing ideas and an Indian-user perspective to make the product feel more universal.',
+      ],
+    },
+  ],
 
   projects: [
     {

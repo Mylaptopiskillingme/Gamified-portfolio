@@ -456,12 +456,14 @@ export class VillageScene implements Scene {
     }
 
     const activeMount = this.ctx.companions.getActiveMountDef();
-    renderables.push({
-      getSortY: () => this.player.getSortY(),
-      render: (c, assets) => {
-        this.player.render(c, assets, this.ctx.getHairVariant(), activeMount);
-      },
-    });
+    if (!this.ctx.isPanelOpen()) {
+      renderables.push({
+        getSortY: () => this.player.getSortY(),
+        render: (c, assets) => {
+          this.player.render(c, assets, this.ctx.getHairVariant(), activeMount);
+        },
+      });
+    }
 
     renderables.sort((a, b) => a.getSortY() - b.getSortY());
     for (const entity of renderables) {

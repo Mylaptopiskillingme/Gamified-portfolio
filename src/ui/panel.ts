@@ -16,6 +16,7 @@ import {
   AboutSection,
   AiWorkflowStage,
   CONTENT,
+  LifeLessonCard,
   ProjectContent,
   QuestEntry,
   QuestLogoId,
@@ -62,6 +63,7 @@ export class PanelManager {
   private closeTimer: number | null = null;
   private previouslyFocused: HTMLElement | null = null;
   private extraKeyHandler: ((event: KeyboardEvent) => void) | null = null;
+  private escapeOverride: (() => boolean) | null = null;
   private readonly readQuestIds = new Set<string>();
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
@@ -70,6 +72,9 @@ export class PanelManager {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopImmediatePropagation();
+      if (this.escapeOverride && this.escapeOverride()) {
+        return;
+      }
       this.close();
       return;
     }
@@ -122,14 +127,27 @@ export class PanelManager {
     }
 
     this.extraKeyHandler = null;
+    this.escapeOverride = null;
     this.previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-    const { accent, content, onKey, wideStory, fixedQuest } = this.buildContent(request);
+    const {
+      accent,
+      content,
+      onKey,
+      onEscape,
+      wideStory,
+      fixedQuest,
+      lifePanel,
+      celebrateBackdrop,
+    } = this.buildContent(request);
     this.extraKeyHandler = onKey ?? null;
+    this.escapeOverride = onEscape ?? null;
 
     this.dialog.classList.toggle('panel-dialog--story', Boolean(wideStory));
     this.dialog.classList.toggle('panel-dialog--quest', Boolean(fixedQuest));
+    this.dialog.classList.toggle('panel-dialog--life', Boolean(lifePanel));
+    this.backdrop.classList.toggle('panel-backdrop--celebrate', Boolean(celebrateBackdrop));
     this.dialog.style.setProperty('--panel-accent', accent);
     this.dialog.replaceChildren(content);
 
@@ -155,6 +173,7 @@ export class PanelManager {
 
     this.openState = false;
     this.extraKeyHandler = null;
+    this.escapeOverride = null;
     this.backdrop.classList.remove('is-open');
     this.backdrop.classList.add('is-closing');
     this.onToggleOpen(false);
@@ -165,7 +184,8 @@ export class PanelManager {
 
     const finalize = (): void => {
       this.backdrop.hidden = true;
-      this.backdrop.classList.remove('is-closing');
+      this.backdrop.classList.remove('is-closing', 'panel-backdrop--celebrate');
+      this.dialog.classList.remove('panel-dialog--story', 'panel-dialog--quest', 'panel-dialog--life');
       this.dialog.replaceChildren();
       this.closeTimer = null;
 
@@ -186,8 +206,11 @@ export class PanelManager {
     accent: string;
     content: HTMLElement;
     onKey?: (event: KeyboardEvent) => void;
+    onEscape?: () => boolean;
     wideStory?: boolean;
     fixedQuest?: boolean;
+    lifePanel?: boolean;
+    celebrateBackdrop?: boolean;
   } {
     switch (request.kind) {
       case 'about': {
@@ -201,12 +224,22 @@ export class PanelManager {
             fixedQuest: true,
           };
         }
+        if (request.section.contentKind === 'chapters') {
+          const result = this.renderLifeLessonsPanel(request.section);
+          return {
+            accent: PALETTE.CORAL,
+            content: result.element,
+            onKey: result.onKey,
+            onEscape: result.onEscape,
+            wideStory: true,
+            lifePanel: true,
+            celebrateBackdrop: true,
+          };
+        }
         return {
           accent: PALETTE.CORAL,
           content: this.renderAboutSection(request.section),
-          wideStory:
-            request.section.contentKind === 'bio' ||
-            request.section.contentKind === 'skills-tools',
+          wideStory: true,
         };
       }
       case 'project': {
@@ -340,7 +373,7 @@ export class PanelManager {
       }
       body.append(grid);
     } else if (section.contentKind === 'contact') {
-      return this.renderContactPanel();
+      return this.renderContactPanel(section);
     }
 
     root.append(body);
@@ -463,15 +496,30 @@ export class PanelManager {
     layout.append(sidebar, main);
     root.append(layout);
 
-    // --- Footer: Progress Dots + Esc hint + Next: Skills → ---
+    root.append(this.createAboutFooter(section));
+
+    return root;
+  }
+
+  /** Shared bottom progress-dots + Prev/Next navigation footer across all 5 About Me panels. */
+  private createAboutFooter(
+    section: AboutSection,
+    options: {
+      readonly extraLeft?: HTMLElement;
+      readonly endCta?: HTMLElement;
+    } = {},
+  ): HTMLElement {
     const footer = document.createElement('footer');
     footer.className = 'story-footer';
+
+    const leftWrap = document.createElement('div');
+    leftWrap.className = 'about-footer-left';
 
     const dotsNav = document.createElement('nav');
     dotsNav.className = 'story-dots';
     dotsNav.setAttribute('aria-label', 'About Me sections');
 
-    const roomSections = about.roomSections;
+    const roomSections = CONTENT.about.roomSections;
     const currentIndex = Math.max(
       0,
       roomSections.findIndex((s) => s.id === section.id),
@@ -485,8 +533,11 @@ export class PanelManager {
         dot.classList.add('is-active');
         dot.setAttribute('aria-current', 'step');
       }
-      dot.setAttribute('aria-label', `${index + 1} of ${roomSections.length}: ${roomSec.panelTitle}`);
-      dot.title = roomSec.panelTitle;
+      dot.setAttribute(
+        'aria-label',
+        `${index + 1} of ${roomSections.length}: ${roomSec.navLabel}`,
+      );
+      dot.title = `${index + 1}. ${roomSec.navLabel}`;
       dot.addEventListener('click', () => {
         if (roomSec.id === section.id) return;
         this.audio.playSelect();
@@ -495,32 +546,51 @@ export class PanelManager {
       dotsNav.append(dot);
     });
 
+    leftWrap.append(dotsNav);
+    if (options.extraLeft) {
+      leftWrap.append(options.extraLeft);
+    }
+
     const footerRight = document.createElement('div');
     footerRight.className = 'story-footer-actions';
+
+    const prevSection = roomSections[currentIndex - 1];
+    if (prevSection) {
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'btn-secondary skills-prev-btn';
+      prevBtn.textContent = `← ${prevSection.navLabel}`;
+      prevBtn.addEventListener('click', () => {
+        this.audio.playSelect();
+        this.open({ kind: 'about', section: prevSection });
+      });
+      footerRight.append(prevBtn);
+    }
 
     const escHint = document.createElement('span');
     escHint.className = 'story-esc-hint';
     const kbd = document.createElement('kbd');
     kbd.textContent = 'Esc';
     escHint.append(kbd, document.createTextNode(' to close'));
+    footerRight.append(escHint);
 
-    const nextSection = roomSections[currentIndex + 1] ?? roomSections[1];
-    const nextBtn = document.createElement('button');
-    nextBtn.type = 'button';
-    nextBtn.className = 'btn-primary story-next-btn';
-    nextBtn.textContent = 'Next: Skills →';
+    const nextSection = roomSections[currentIndex + 1];
     if (nextSection) {
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'btn-primary story-next-btn';
+      nextBtn.textContent = `Next: ${nextSection.navLabel} →`;
       nextBtn.addEventListener('click', () => {
         this.audio.playInteract();
         this.open({ kind: 'about', section: nextSection });
       });
+      footerRight.append(nextBtn);
+    } else if (options.endCta) {
+      footerRight.append(options.endCta);
     }
 
-    footerRight.append(escHint, nextBtn);
-    footer.append(dotsNav, footerRight);
-    root.append(footer);
-
-    return root;
+    footer.append(leftWrap, footerRight);
+    return footer;
   }
 
   private createPortraitPlaceholderSvg(): SVGSVGElement {
@@ -771,79 +841,7 @@ export class PanelManager {
     layout.append(sidebar, main);
     root.append(layout);
 
-    // --- Footer: 5 Progress Dots + Back: Story + Esc to close + Next: Experience → ---
-    const footer = document.createElement('footer');
-    footer.className = 'story-footer';
-
-    const dotsNav = document.createElement('nav');
-    dotsNav.className = 'story-dots';
-    dotsNav.setAttribute('aria-label', 'About Me sections');
-
-    const roomSections = about.roomSections;
-    const currentIndex = Math.max(
-      0,
-      roomSections.findIndex((s) => s.id === section.id),
-    );
-
-    roomSections.forEach((roomSec, index) => {
-      const dot = document.createElement('button');
-      dot.type = 'button';
-      dot.className = 'story-dot';
-      if (index === currentIndex) {
-        dot.classList.add('is-active');
-        dot.setAttribute('aria-current', 'step');
-      }
-      dot.setAttribute(
-        'aria-label',
-        `${index + 1} of ${roomSections.length}: ${roomSec.panelTitle}`,
-      );
-      dot.title = roomSec.panelTitle;
-      dot.addEventListener('click', () => {
-        if (roomSec.id === section.id) return;
-        this.audio.playSelect();
-        this.open({ kind: 'about', section: roomSec });
-      });
-      dotsNav.append(dot);
-    });
-
-    const footerRight = document.createElement('div');
-    footerRight.className = 'story-footer-actions';
-
-    const prevSection = roomSections[currentIndex - 1];
-    if (prevSection) {
-      const prevBtn = document.createElement('button');
-      prevBtn.type = 'button';
-      prevBtn.className = 'btn-secondary skills-prev-btn';
-      prevBtn.textContent = '← My Story';
-      prevBtn.addEventListener('click', () => {
-        this.audio.playSelect();
-        this.open({ kind: 'about', section: prevSection });
-      });
-      footerRight.append(prevBtn);
-    }
-
-    const escHint = document.createElement('span');
-    escHint.className = 'story-esc-hint';
-    const kbd = document.createElement('kbd');
-    kbd.textContent = 'Esc';
-    escHint.append(kbd, document.createTextNode(' to close'));
-    footerRight.append(escHint);
-
-    const nextSection = roomSections[currentIndex + 1];
-    if (nextSection) {
-      const nextBtn = document.createElement('button');
-      nextBtn.type = 'button';
-      nextBtn.className = 'btn-primary story-next-btn';
-      nextBtn.textContent = `Next: ${nextSection.panelTitle} →`;
-      nextBtn.addEventListener('click', () => {
-        this.audio.playInteract();
-        this.open({ kind: 'about', section: nextSection });
-      });
-      footerRight.append(nextBtn);
-    }
-
-    footer.append(dotsNav, footerRight);
-    root.append(footer);
+    root.append(this.createAboutFooter(section));
 
     return root;
   }
@@ -1060,11 +1058,26 @@ export class PanelManager {
     boardHeading.className = 'qboard-heading';
     boardHeading.textContent = 'Work experience';
 
-    const boardHint = document.createElement('p');
-    boardHint.className = 'qboard-hint';
-    boardHint.textContent = 'Select a company on the trail to inspect';
+    boardHeadingWrap.append(boardHeading);
 
-    boardHeadingWrap.append(boardHeading, boardHint);
+    // Pixel sticky note pinned with a small nail in the top-right corner of the corkboard
+    const stickyNote = document.createElement('aside');
+    stickyNote.className = 'qboard-sticky';
+    stickyNote.setAttribute('aria-label', 'Tip');
+
+    const stickyNail = document.createElement('span');
+    stickyNail.className = 'qboard-sticky-nail';
+    stickyNail.setAttribute('aria-hidden', 'true');
+
+    const stickyText = document.createElement('span');
+    stickyText.className = 'qboard-sticky-text';
+    stickyText.textContent = 'Click on each company to learn more';
+
+    const stickyFold = document.createElement('span');
+    stickyFold.className = 'qboard-sticky-fold';
+    stickyFold.setAttribute('aria-hidden', 'true');
+
+    stickyNote.append(stickyNail, stickyText, stickyFold);
 
     // Interconnected 4-node zigzag map container
     const mapArea = document.createElement('div');
@@ -1100,7 +1113,7 @@ export class PanelManager {
     nodesGrid.setAttribute('aria-label', 'Companies worked at');
 
     mapArea.append(trailSvg, nodesGrid);
-    cork.append(boardHeadingWrap, mapArea);
+    cork.append(boardHeadingWrap, stickyNote, mapArea);
     boardFrame.append(compassWrap, lanternWrap, cork);
     boardStage.append(detailBox, boardFrame);
 
@@ -1362,66 +1375,7 @@ export class PanelManager {
 
     root.append(boardStage, resumeView);
 
-    // --- Footer: 5 Progress Dots + Previous + Esc to close ---
-    const footer = document.createElement('footer');
-    footer.className = 'story-footer';
-
-    const dotsNav = document.createElement('nav');
-    dotsNav.className = 'story-dots';
-    dotsNav.setAttribute('aria-label', 'About Me sections');
-
-    const roomSections = CONTENT.about.roomSections;
-    const currentRoomIdx = Math.max(
-      0,
-      roomSections.findIndex((s) => s.id === section.id),
-    );
-
-    roomSections.forEach((roomSec, index) => {
-      const dot = document.createElement('button');
-      dot.type = 'button';
-      dot.className = 'story-dot';
-      if (index === currentRoomIdx) {
-        dot.classList.add('is-active');
-        dot.setAttribute('aria-current', 'step');
-      }
-      dot.setAttribute(
-        'aria-label',
-        `${index + 1} of ${roomSections.length}: ${roomSec.panelTitle}`,
-      );
-      dot.title = roomSec.panelTitle;
-      dot.addEventListener('click', () => {
-        if (roomSec.id === section.id) return;
-        this.audio.playSelect();
-        this.open({ kind: 'about', section: roomSec });
-      });
-      dotsNav.append(dot);
-    });
-
-    const footerRight = document.createElement('div');
-    footerRight.className = 'story-footer-actions';
-
-    const prevRoom = roomSections[currentRoomIdx - 1];
-    if (prevRoom) {
-      const prevBtn = document.createElement('button');
-      prevBtn.type = 'button';
-      prevBtn.className = 'btn-secondary skills-prev-btn';
-      prevBtn.textContent = `← ${prevRoom.panelTitle}`;
-      prevBtn.addEventListener('click', () => {
-        this.audio.playSelect();
-        this.open({ kind: 'about', section: prevRoom });
-      });
-      footerRight.append(prevBtn);
-    }
-
-    const escHint = document.createElement('span');
-    escHint.className = 'story-esc-hint';
-    const kbd = document.createElement('kbd');
-    kbd.textContent = 'Esc';
-    escHint.append(kbd, document.createTextNode(' to close'));
-    footerRight.append(escHint);
-
-    footer.append(dotsNav, footerRight);
-    root.append(footer);
+    root.append(this.createAboutFooter(section));
 
     return {
       element: root,
@@ -1620,8 +1574,8 @@ export class PanelManager {
     return tag;
   }
 
-  /** Redesigned "Say hello" Contact & Links panel (About Me + persistent HUD). */
-  private renderContactPanel(): HTMLElement {
+  /** Redesigned "Say hello" Contact & Links full-screen two-column postcard spread. */
+  private renderContactPanel(section: AboutSection): HTMLElement {
     const { contact } = CONTENT.about;
     const root = document.createElement('div');
     root.className = 'contact-panel';
@@ -1666,31 +1620,79 @@ export class PanelManager {
     header.append(left, closeBtn);
     root.append(header);
 
-    // --- Body ---
-    const body = document.createElement('div');
-    body.className = 'contact-body';
+    // --- Two-Column Full-Screen Spread (Left: Village Postcard, Right: Direct Actions) ---
+    const layout = document.createElement('div');
+    layout.className = 'contact-layout';
 
-    // Invitation copy + optional reply time
-    const introBlock = document.createElement('div');
-    introBlock.className = 'contact-intro-block';
+    // Left Column: Pixel-Art Village Postcard (artistic visual anchor + scannable open-to chips)
+    const postcard = document.createElement('aside');
+    postcard.className = 'contact-postcard';
+    postcard.setAttribute('aria-label', 'Availability and location');
 
-    const invitation = document.createElement('p');
-    invitation.className = 'contact-invitation';
-    invitation.textContent = contact.invitation;
-    introBlock.append(invitation);
+    const airmailTrim = document.createElement('div');
+    airmailTrim.className = 'contact-airmail-trim';
+    airmailTrim.setAttribute('aria-hidden', 'true');
+
+    const artFrame = document.createElement('div');
+    artFrame.className = 'contact-art-frame';
+    artFrame.setAttribute('aria-hidden', 'true');
+    artFrame.append(this.createVillageMailboxSvg());
+
+    const postcardMeta = document.createElement('div');
+    postcardMeta.className = 'contact-postcard-meta';
+
+    const openLabel = document.createElement('span');
+    openLabel.className = 'story-section-label';
+    openLabel.textContent = 'Available For';
+
+    const chips = document.createElement('ul');
+    chips.className = 'contact-chips';
+    for (const item of contact.openTo) {
+      const li = document.createElement('li');
+      li.className = 'contact-chip';
+      li.textContent = item;
+      chips.append(li);
+    }
+
+    postcardMeta.append(openLabel, chips);
 
     if (contact.replyTime) {
       const replyLine = document.createElement('p');
       replyLine.className = 'contact-reply-time';
       const clockIcon = this.createContactPixelIcon('clock');
       clockIcon.setAttribute('aria-hidden', 'true');
-      replyLine.append(clockIcon, document.createTextNode(contact.replyTime));
-      introBlock.append(replyLine);
+      replyLine.append(clockIcon, document.createTextNode(`${contact.replyTime} · Chennai, IN`));
+      postcardMeta.append(replyLine);
     }
 
-    body.append(introBlock);
+    postcard.append(airmailTrim, artFrame, postcardMeta);
+
+    // Right Column: Editorial Headline, Invitation, Primary Email + Copy, Secondary Links
+    const main = document.createElement('div');
+    main.className = 'contact-main';
+
+    const introBlock = document.createElement('div');
+    introBlock.className = 'contact-intro-block';
+
+    const heroLine = document.createElement('h3');
+    heroLine.className = 'contact-hero-line';
+    heroLine.textContent = 'Drop a note in the mailbox.';
+
+    const invitation = document.createElement('p');
+    invitation.className = 'contact-invitation';
+    invitation.textContent = contact.invitation;
+
+    introBlock.append(heroLine, invitation);
+    main.append(introBlock);
 
     // Primary row: Large mailto email button + Copy button with aria-live confirmation
+    const primaryGroup = document.createElement('div');
+    primaryGroup.className = 'contact-action-group';
+
+    const emailLabelHeading = document.createElement('span');
+    emailLabelHeading.className = 'story-section-label';
+    emailLabelHeading.textContent = 'Direct Email';
+
     const primaryRow = document.createElement('div');
     primaryRow.className = 'contact-primary-row';
 
@@ -1746,13 +1748,14 @@ export class PanelManager {
     });
 
     primaryRow.append(emailLink, copyBtn, liveStatus);
-    body.append(primaryRow);
+    primaryGroup.append(emailLabelHeading, primaryRow);
+    main.append(primaryGroup);
 
     // Secondary row: Equal-width buttons (LinkedIn, Behance/Dribbble, Résumé PDF)
-    // Automatically hides any button whose URL is missing/empty.
     const secondaryItems: {
       readonly icon: 'linkedin' | 'behance' | 'resume';
       readonly label: string;
+      readonly hint: string;
       readonly href: string;
       readonly download?: string;
     }[] = [];
@@ -1761,6 +1764,7 @@ export class PanelManager {
       secondaryItems.push({
         icon: 'linkedin',
         label: 'LinkedIn',
+        hint: '↗',
         href: contact.linkedin,
       });
     }
@@ -1768,6 +1772,7 @@ export class PanelManager {
       secondaryItems.push({
         icon: 'behance',
         label: 'Behance',
+        hint: '↗',
         href: contact.behance,
       });
     }
@@ -1775,12 +1780,20 @@ export class PanelManager {
       secondaryItems.push({
         icon: 'resume',
         label: 'Résumé (PDF)',
+        hint: '↓',
         href: contact.resumeUrl,
         download: 'Skandha-Guhan-Resume.pdf',
       });
     }
 
     if (secondaryItems.length > 0) {
+      const secondaryGroup = document.createElement('div');
+      secondaryGroup.className = 'contact-action-group';
+
+      const linksHeading = document.createElement('span');
+      linksHeading.className = 'story-section-label';
+      linksHeading.textContent = 'Links & Résumé';
+
       const secondaryRow = document.createElement('div');
       secondaryRow.className = 'contact-secondary-row';
 
@@ -1790,55 +1803,133 @@ export class PanelManager {
         link.href = item.href;
         if (item.download) {
           link.download = item.download;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-        } else {
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
         }
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+
         const icon = this.createContactPixelIcon(item.icon);
         icon.setAttribute('aria-hidden', 'true');
         const span = document.createElement('span');
         span.textContent = item.label;
-        link.append(icon, span);
+        const hintEl = document.createElement('span');
+        hintEl.className = 'contact-sec-hint';
+        hintEl.setAttribute('aria-hidden', 'true');
+        hintEl.textContent = item.hint;
+        link.append(icon, span, hintEl);
         secondaryRow.append(link);
       }
 
-      body.append(secondaryRow);
+      secondaryGroup.append(linksHeading, secondaryRow);
+      main.append(secondaryGroup);
     }
 
-    root.append(body);
+    layout.append(postcard, main);
+    root.append(layout);
 
-    // --- Footer: "Houses visited x/3" + "Next: My Work →" (or thank-you line at 3/3) ---
-    const footer = document.createElement('footer');
-    footer.className = 'contact-footer';
-
+    // --- Footer: 5 Progress Dots + "Houses visited x/3" + ← Chest + Next: My Work → (or thank-you at 3/3) ---
     const visitedCount = Math.min(3, Math.max(0, this.hostHooks.getVisitedHousesCount?.() ?? 0));
     const visitedBadge = document.createElement('span');
     visitedBadge.className = 'contact-visited-pill';
     visitedBadge.textContent = `Houses visited ${visitedCount}/3`;
 
-    footer.append(visitedBadge);
-
+    let endCta: HTMLElement;
     if (visitedCount >= 3) {
       const thanks = document.createElement('p');
       thanks.className = 'contact-thanks';
       thanks.textContent = 'Thanks for exploring the whole village!';
-      footer.append(thanks);
+      endCta = thanks;
     } else {
       const nextWorkBtn = document.createElement('button');
       nextWorkBtn.type = 'button';
-      nextWorkBtn.className = 'btn-primary contact-next-btn';
+      nextWorkBtn.className = 'btn-primary story-next-btn';
       nextWorkBtn.textContent = 'Next: My Work →';
       nextWorkBtn.addEventListener('click', () => {
         this.audio.playInteract();
         this.hostHooks.onGoToWork?.();
       });
-      footer.append(nextWorkBtn);
+      endCta = nextWorkBtn;
     }
 
-    root.append(footer);
+    root.append(
+      this.createAboutFooter(section, {
+        extraLeft: visitedBadge,
+        endCta,
+      }),
+    );
     return root;
+  }
+
+  /** Cozy Art-Bible pixel-art village mailbox & floating letter postcard scene. */
+  private createVillageMailboxSvg(): SVGSVGElement {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 40 26');
+    svg.setAttribute('width', '280');
+    svg.setAttribute('height', '182');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.classList.add('contact-mailbox-svg');
+
+    const rects: readonly [number, number, number, number, string][] = [
+      // Starry twilight sky
+      [0, 0, 40, 18, PALETTE.INK],
+      [0, 14, 40, 4, PALETTE.INDIGO_SHADOW],
+      // Twinkling pixel stars & crescent moon
+      [4, 3, 1, 1, PALETTE.WHITE],
+      [11, 2, 1, 1, PALETTE.HAIR_YELLOW],
+      [25, 3, 1, 1, PALETTE.LAVENDER],
+      [33, 4, 2, 2, PALETTE.WARM_CREAM],
+      [34, 4, 1, 1, PALETTE.INK],
+      [36, 9, 1, 1, PALETTE.WHITE],
+      // Calm night grass horizon
+      [0, 18, 40, 2, PALETTE.SAGE],
+      [0, 20, 40, 3, PALETTE.LUSH_GREEN],
+      [0, 23, 40, 3, PALETTE.PINE_SHADOW],
+      // Wooden mailbox post
+      [10, 14, 4, 8, PALETTE.INK],
+      [11, 14, 2, 7, PALETTE.BARK],
+      [11, 14, 1, 7, PALETTE.WARM_WOOD],
+      // Cozy coral mailbox body
+      [6, 7, 13, 8, PALETTE.INK],
+      [7, 6, 11, 1, PALETTE.INK],
+      [7, 7, 11, 7, PALETTE.CORAL],
+      [8, 7, 9, 2, PALETTE.CORAL_LIGHT],
+      [14, 8, 4, 6, PALETTE.CORAL_SHADOW],
+      // Mailbox door slot
+      [7, 9, 4, 5, PALETTE.DEEP_TIMBER],
+      [8, 10, 2, 3, PALETTE.INK],
+      // Raised golden mail flag
+      [14, 4, 2, 5, PALETTE.INK],
+      [14, 4, 4, 2, PALETTE.HAIR_YELLOW],
+      // Floating sealed pixel letter arriving on the right
+      [22, 8, 12, 8, PALETTE.INK],
+      [23, 9, 10, 6, PALETTE.WARM_CREAM],
+      [23, 9, 10, 1, PALETTE.WHITE],
+      [24, 10, 2, 1, PALETTE.WARM_WOOD],
+      [30, 10, 2, 1, PALETTE.WARM_WOOD],
+      [26, 11, 4, 1, PALETTE.WARM_WOOD],
+      // Coral wax seal in center of letter
+      [27, 11, 2, 2, PALETTE.CORAL],
+      [27, 11, 1, 1, PALETTE.HAIR_YELLOW],
+      // Subtle motion sparkle trail behind letter
+      [20, 11, 1, 1, PALETTE.HAIR_YELLOW],
+      [35, 11, 1, 1, PALETTE.MINT_LIGHT],
+      [37, 12, 1, 1, PALETTE.LAVENDER],
+      // Wildflower pixels on grass
+      [4, 20, 1, 1, PALETTE.HAIR_YELLOW],
+      [21, 21, 1, 1, PALETTE.CORAL_LIGHT],
+      [33, 20, 1, 1, PALETTE.HAIR_YELLOW],
+    ];
+
+    for (const [x, y, w, h, fill] of rects) {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', String(x));
+      r.setAttribute('y', String(y));
+      r.setAttribute('width', String(w));
+      r.setAttribute('height', String(h));
+      r.setAttribute('fill', fill);
+      svg.append(r);
+    }
+    return svg;
   }
 
   private fallbackCopyText(text: string): void {
@@ -1931,6 +2022,593 @@ export class PanelManager {
       r.setAttribute('fill', fill);
       svg.append(r);
     }
+    return svg;
+  }
+
+  /**
+   * Redesigned "Life Outside Pixels" hero collectible lesson-cards panel:
+   * - Main view (960px max): ABOUT ME tag, 36-44px headline, 18px subline, 3 collectible cards
+   *   with accent fields & 2-4 frame idle pixel animations, staggered reveal + sparkle,
+   *   footer with "Lessons collected x/3", progress dots, and "Next: Quests →".
+   * - Detail view: smooth expand on click/Enter, story text, polaroid photos (or larger pixel art),
+   *   highlighted designLink pull-quote, one-time "Collected" stamp + floating "+5" (+5 coins).
+   */
+  private renderLifeLessonsPanel(section: AboutSection): {
+    element: HTMLElement;
+    onKey: (event: KeyboardEvent) => void;
+    onEscape: () => boolean;
+  } {
+    const data = CONTENT.about.lifeLessons;
+    const cards = data.cards;
+    let activeCardIndex: number | null = null;
+
+    const root = document.createElement('div');
+    root.className = 'life-panel';
+
+    const liveAnnounce = document.createElement('span');
+    liveAnnounce.className = 'sr-only';
+    liveAnnounce.setAttribute('role', 'status');
+    liveAnnounce.setAttribute('aria-live', 'polite');
+
+    // --- Header (Tag + Esc close + Hero Headline + Subline) ---
+    const header = document.createElement('div');
+    header.className = 'life-header';
+
+    const headerTop = document.createElement('div');
+    headerTop.className = 'life-header-top';
+
+    const tagEl = document.createElement('span');
+    tagEl.className = 'panel-badge life-tag';
+    tagEl.textContent = data.tag.toUpperCase();
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'panel-close';
+    closeBtn.textContent = 'Esc ✕';
+    closeBtn.setAttribute('aria-label', 'Close Life Outside Pixels panel');
+    closeBtn.addEventListener('click', () => this.close());
+
+    headerTop.append(tagEl, closeBtn);
+
+    const headline = document.createElement('h2');
+    headline.id = 'panel-title';
+    headline.className = 'life-headline';
+    headline.textContent = data.headline;
+
+    const subline = document.createElement('p');
+    subline.className = 'life-subline';
+    subline.textContent = data.subline;
+
+    header.append(headerTop, headline, subline);
+    root.append(liveAnnounce, header);
+
+    // --- Main Grid View ---
+    const gridView = document.createElement('div');
+    gridView.className = 'life-grid-view';
+
+    const cardGrid = document.createElement('div');
+    cardGrid.className = 'life-card-grid';
+    cardGrid.setAttribute('role', 'list');
+    cardGrid.setAttribute('aria-label', data.title);
+
+    gridView.append(cardGrid);
+
+    // --- Card Detail View ---
+    const detailView = document.createElement('section');
+    detailView.className = 'life-detail-view';
+    detailView.hidden = true;
+    detailView.setAttribute('aria-label', 'Lesson card details');
+
+    // --- Lessons Collected Status Bar + Unified 5-Step About Me Footer ---
+    const progressWrap = document.createElement('div');
+    progressWrap.className = 'life-progress-wrap';
+
+    const collectedLabel = document.createElement('span');
+    collectedLabel.className = 'life-collected-count';
+
+    const dotsWrap = document.createElement('div');
+    dotsWrap.className = 'life-progress-dots';
+    dotsWrap.setAttribute('aria-hidden', 'true');
+
+    progressWrap.append(collectedLabel, dotsWrap);
+
+    const footer = this.createAboutFooter(section, {
+      extraLeft: progressWrap,
+    });
+    root.append(gridView, detailView, footer);
+
+    const cardButtons: HTMLButtonElement[] = [];
+
+    const updateProgressFooter = (): void => {
+      const collectedCount = cards.filter((c) =>
+        this.companions.isLessonCollected(c.id),
+      ).length;
+      collectedLabel.textContent = `Lessons collected ${collectedCount}/${cards.length}`;
+
+      dotsWrap.replaceChildren();
+      for (const card of cards) {
+        const dot = document.createElement('span');
+        dot.className = `life-dot life-dot--${card.accent}`;
+        if (this.companions.isLessonCollected(card.id)) {
+          dot.classList.add('is-collected');
+        }
+        dotsWrap.append(dot);
+      }
+    };
+
+    const renderCards = (animateStagger: boolean): void => {
+      cardGrid.replaceChildren();
+      cardButtons.length = 0;
+
+      cards.forEach((card, index) => {
+        const isCollected = this.companions.isLessonCollected(card.id);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `life-card life-card--${card.accent}`;
+        if (animateStagger) {
+          btn.classList.add('is-entering');
+          btn.style.setProperty('--card-index', String(index));
+        }
+        if (isCollected) {
+          btn.classList.add('is-collected');
+        }
+        btn.setAttribute('role', 'listitem');
+        btn.setAttribute(
+          'aria-label',
+          `${card.title}: ${card.lesson}.${isCollected ? ' Collected.' : ''} Tap to open.`,
+        );
+
+        // Coloured accent field with pixel illustration + idle animation + open sparkle
+        const field = document.createElement('div');
+        field.className = `life-card-field life-card-field--${card.accent}`;
+        field.setAttribute('aria-hidden', 'true');
+
+        const artWrap = document.createElement('div');
+        artWrap.className = `life-art life-art--${card.id}`;
+        artWrap.append(this.createLifeIllustrationSvg(card.id, 72));
+        field.append(artWrap);
+
+        // Small pixel sparkle burst on card entrance
+        const sparkle = document.createElement('span');
+        sparkle.className = 'life-sparkle';
+        field.append(sparkle);
+
+        if (isCollected) {
+          const badge = document.createElement('span');
+          badge.className = 'life-card-stamp';
+          badge.textContent = 'Collected';
+          field.append(badge);
+        }
+
+        // Card text body
+        const body = document.createElement('div');
+        body.className = 'life-card-body';
+
+        const titleCaps = document.createElement('span');
+        titleCaps.className = 'life-card-title';
+        titleCaps.textContent = card.title;
+
+        const lessonWord = document.createElement('span');
+        lessonWord.className = 'life-card-lesson';
+        lessonWord.textContent = card.lesson;
+
+        const affordance = document.createElement('span');
+        affordance.className = 'life-card-cta';
+        affordance.textContent = 'Tap to open →';
+
+        body.append(titleCaps, lessonWord, affordance);
+        btn.append(field, body);
+
+        btn.addEventListener('click', () => {
+          openCardDetail(index);
+        });
+
+        cardGrid.append(btn);
+        cardButtons.push(btn);
+      });
+    };
+
+    const closeCardDetail = (): void => {
+      const returnIdx = activeCardIndex ?? 0;
+      activeCardIndex = null;
+      detailView.hidden = true;
+      gridView.hidden = false;
+      header.hidden = false;
+      renderCards(false);
+      updateProgressFooter();
+      cardButtons[returnIdx]?.focus();
+    };
+
+    const openCardDetail = (index: number): void => {
+      const clamped = (index + cards.length) % cards.length;
+      activeCardIndex = clamped;
+      const card = cards[clamped];
+
+      const justCollected = this.companions.collectLessonCard(card.id, 5);
+      if (justCollected) {
+        this.audio.playCoin();
+        liveAnnounce.textContent = `Collected ${card.title}: ${card.lesson}. Plus 5 coins.`;
+      } else {
+        this.audio.playSelect();
+        liveAnnounce.textContent = `Opened ${card.title}: ${card.lesson}.`;
+      }
+
+      updateProgressFooter();
+      gridView.hidden = true;
+      header.hidden = true;
+      detailView.hidden = false;
+      detailView.className = `life-detail-view life-detail--${card.accent}`;
+      // Restart smooth expand transition cleanly
+      detailView.classList.remove('is-expanding');
+      void detailView.offsetWidth;
+      detailView.classList.add('is-expanding');
+
+      detailView.replaceChildren();
+
+      // Top nav bar inside detail view: Back button + prev/next + Collected stamp (+5) + Esc close
+      const detailTop = document.createElement('div');
+      detailTop.className = 'life-detail-top';
+
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'btn-secondary life-back-btn';
+      backBtn.textContent = '← Back';
+      backBtn.setAttribute('aria-label', 'Back to lesson cards');
+      backBtn.addEventListener('click', () => {
+        this.audio.playSelect();
+        closeCardDetail();
+      });
+
+      const detailRight = document.createElement('div');
+      detailRight.className = 'life-detail-top-right';
+
+      const stampWrap = document.createElement('div');
+      stampWrap.className = 'life-detail-stamp-wrap';
+
+      const stamp = document.createElement('span');
+      stamp.className = justCollected
+        ? 'life-collected-stamp is-fresh'
+        : 'life-collected-stamp';
+      stamp.textContent = 'Collected';
+      stampWrap.append(stamp);
+
+      if (justCollected) {
+        const floatCoins = document.createElement('span');
+        floatCoins.className = 'life-coin-float';
+        floatCoins.setAttribute('aria-hidden', 'true');
+        floatCoins.textContent = '+5';
+        stampWrap.append(floatCoins);
+      }
+
+      const detailCloseBtn = document.createElement('button');
+      detailCloseBtn.type = 'button';
+      detailCloseBtn.className = 'panel-close';
+      detailCloseBtn.textContent = 'Esc ✕';
+      detailCloseBtn.setAttribute('aria-label', 'Return to lesson cards');
+      detailCloseBtn.addEventListener('click', () => {
+        this.audio.playSelect();
+        closeCardDetail();
+      });
+
+      detailRight.append(stampWrap, detailCloseBtn);
+      detailTop.append(backBtn, detailRight);
+
+      // Detail Header (title small caps + large lesson heading)
+      const detailHead = document.createElement('div');
+      detailHead.className = 'life-detail-head';
+
+      const kicker = document.createElement('span');
+      kicker.className = 'life-detail-kicker';
+      kicker.textContent = card.title;
+
+      const lessonHeading = document.createElement('h3');
+      lessonHeading.className = 'life-detail-title';
+      lessonHeading.textContent = card.lesson;
+
+      detailHead.append(kicker, lessonHeading);
+
+      // Story paragraph
+      const storyP = document.createElement('p');
+      storyP.className = 'life-detail-story';
+      storyP.textContent = card.story;
+
+      // Media zone: up to 3 polaroid photos, OR larger animated pixel illustration if photos is empty
+      const mediaZone = document.createElement('div');
+      mediaZone.className = 'life-media-zone';
+
+      const validPhotos = card.photos
+        .filter((p) => p && typeof p.src === 'string' && p.src.trim().length > 0)
+        .slice(0, 3);
+
+      if (validPhotos.length > 0) {
+        const polaroids = document.createElement('div');
+        polaroids.className = 'life-polaroids';
+        polaroids.setAttribute('role', 'list');
+        polaroids.setAttribute('aria-label', `${card.title} photos`);
+
+        validPhotos.forEach((photo, pIdx) => {
+          const figure = document.createElement('figure');
+          figure.className = `life-polaroid life-polaroid--tilt-${pIdx % 3}`;
+          figure.setAttribute('role', 'listitem');
+          figure.tabIndex = 0;
+
+          const img = document.createElement('img');
+          img.className = 'life-polaroid-img';
+          img.src = photo.src;
+          img.alt = photo.alt;
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.width = 240;
+          img.height = 180;
+          figure.append(img);
+
+          if (photo.caption && photo.caption.trim().length > 0) {
+            const cap = document.createElement('figcaption');
+            cap.className = 'life-polaroid-caption';
+            cap.textContent = photo.caption;
+            figure.append(cap);
+          }
+
+          polaroids.append(figure);
+        });
+        mediaZone.append(polaroids);
+      } else {
+        const showcase = document.createElement('div');
+        showcase.className = `life-art-showcase life-card-field--${card.accent}`;
+        showcase.setAttribute('aria-hidden', 'true');
+
+        const largeArt = document.createElement('div');
+        largeArt.className = `life-art life-art--${card.id} life-art--large`;
+        largeArt.append(this.createLifeIllustrationSvg(card.id, 112));
+        showcase.append(largeArt);
+        mediaZone.append(showcase);
+      }
+
+      // Highlighted designLink pull-quote with lesson word in accent colour
+      const quoteBlock = document.createElement('blockquote');
+      quoteBlock.className = `life-pullquote life-pullquote--${card.accent}`;
+
+      const quoteTag = document.createElement('span');
+      quoteTag.className = 'life-pullquote-lesson';
+      quoteTag.textContent = card.lesson;
+
+      const quoteText = document.createElement('p');
+      quoteText.className = 'life-pullquote-text';
+      this.appendHighlightedLesson(quoteText, card.designLink, card.lesson);
+
+      quoteBlock.append(quoteTag, quoteText);
+
+      // Subtle card switcher strip at bottom of detail view
+      const navRow = document.createElement('div');
+      navRow.className = 'life-detail-nav';
+
+      const prevCard = cards[(clamped - 1 + cards.length) % cards.length];
+      const nextCard = cards[(clamped + 1) % cards.length];
+
+      const prevCardBtn = document.createElement('button');
+      prevCardBtn.type = 'button';
+      prevCardBtn.className = 'btn-secondary life-nav-btn';
+      prevCardBtn.textContent = `← ${prevCard.title}`;
+      prevCardBtn.addEventListener('click', () => openCardDetail(clamped - 1));
+
+      const nextCardBtn = document.createElement('button');
+      nextCardBtn.type = 'button';
+      nextCardBtn.className = 'btn-secondary life-nav-btn';
+      nextCardBtn.textContent = `${nextCard.title} →`;
+      nextCardBtn.addEventListener('click', () => openCardDetail(clamped + 1));
+
+      navRow.append(prevCardBtn, nextCardBtn);
+
+      detailView.append(
+        detailTop,
+        detailHead,
+        storyP,
+        mediaZone,
+        quoteBlock,
+        navRow,
+      );
+      backBtn.focus();
+    };
+
+    renderCards(true);
+    updateProgressFooter();
+
+    return {
+      element: root,
+      onEscape: () => {
+        if (activeCardIndex !== null) {
+          this.audio.playSelect();
+          closeCardDetail();
+          return true;
+        }
+        return false;
+      },
+      onKey: (event: KeyboardEvent) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        const delta = event.key === 'ArrowRight' ? 1 : -1;
+        event.preventDefault();
+
+        if (activeCardIndex !== null) {
+          openCardDetail(activeCardIndex + delta);
+        } else {
+          const focusedIdx = cardButtons.indexOf(
+            document.activeElement as HTMLButtonElement,
+          );
+          const baseIdx = focusedIdx >= 0 ? focusedIdx : 0;
+          const nextIdx = (baseIdx + delta + cards.length) % cards.length;
+          this.audio.playSelect();
+          cardButtons[nextIdx]?.focus();
+        }
+      },
+    };
+  }
+
+  private appendHighlightedLesson(
+    container: HTMLElement,
+    text: string,
+    lessonWord: string,
+  ): void {
+    const regex = new RegExp(`(${lessonWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+    const parts = text.split(regex);
+    for (const part of parts) {
+      if (!part) continue;
+      if (part.toLowerCase() === lessonWord.toLowerCase()) {
+        const mark = document.createElement('span');
+        mark.className = 'life-accent-word';
+        mark.textContent = part;
+        container.append(mark);
+      } else {
+        container.append(document.createTextNode(part));
+      }
+    }
+  }
+
+  private createLifeIllustrationSvg(
+    kind: LifeLessonCard['id'],
+    size: number,
+  ): SVGSVGElement {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 20 20');
+    svg.setAttribute('width', String(size));
+    svg.setAttribute('height', String(size));
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.classList.add('life-pixel-svg');
+
+    const addRects = (
+      parent: SVGElement,
+      rects: readonly [number, number, number, number, string][],
+    ): void => {
+      for (const [x, y, w, h, fill] of rects) {
+        const r = document.createElementNS(ns, 'rect');
+        r.setAttribute('x', String(x));
+        r.setAttribute('y', String(y));
+        r.setAttribute('width', String(w));
+        r.setAttribute('height', String(h));
+        r.setAttribute('fill', fill);
+        parent.append(r);
+      }
+    };
+
+    if (kind === 'football') {
+      // Ground shadow + animated bouncing pixel football
+      const shadowG = document.createElementNS(ns, 'g');
+      shadowG.setAttribute('class', 'life-anim-shadow');
+      addRects(shadowG, [
+        [6, 17, 8, 2, PALETTE.PINE_SHADOW],
+        [7, 17, 6, 1, PALETTE.INK],
+      ]);
+
+      const ballG = document.createElementNS(ns, 'g');
+      ballG.setAttribute('class', 'life-anim-bounce');
+      addRects(ballG, [
+        // Crisp Ink circle outline
+        [7, 3, 6, 1, PALETTE.INK],
+        [5, 4, 10, 1, PALETTE.INK],
+        [4, 5, 12, 8, PALETTE.INK],
+        [5, 13, 10, 1, PALETTE.INK],
+        [7, 14, 6, 1, PALETTE.INK],
+        // White ball body + subtle stone shade
+        [7, 4, 6, 10, PALETTE.WHITE],
+        [5, 5, 10, 8, PALETTE.WHITE],
+        [6, 12, 8, 1, PALETTE.LIGHT_STONE],
+        [13, 6, 1, 6, PALETTE.LIGHT_STONE],
+        // Classic pentagon patches
+        [8, 7, 4, 3, PALETTE.INK],
+        [9, 6, 2, 1, PALETTE.INK],
+        [6, 5, 2, 2, PALETTE.INK],
+        [12, 5, 2, 2, PALETTE.INK],
+        [6, 11, 2, 2, PALETTE.INK],
+        [12, 11, 2, 2, PALETTE.INK],
+      ]);
+
+      svg.append(shadowG, ballG);
+    } else if (kind === 'animals') {
+      // Ground shadow + cute pixel rescue dog with animated wagging tail
+      const shadowG = document.createElementNS(ns, 'g');
+      addRects(shadowG, [[4, 17, 12, 2, PALETTE.INDIGO_SHADOW]]);
+
+      const tailG = document.createElementNS(ns, 'g');
+      tailG.setAttribute('class', 'life-anim-wag');
+      addRects(tailG, [
+        [14, 8, 2, 2, PALETTE.INK],
+        [15, 7, 2, 2, PALETTE.INK],
+        [14, 9, 2, 2, PALETTE.WARM_WOOD],
+        [15, 8, 1, 2, PALETTE.WARM_CREAM],
+      ]);
+
+      const dogG = document.createElementNS(ns, 'g');
+      addRects(dogG, [
+        // Ears
+        [3, 4, 3, 4, PALETTE.INK],
+        [4, 5, 1, 2, PALETTE.BARK],
+        [9, 4, 3, 4, PALETTE.INK],
+        [10, 5, 1, 2, PALETTE.BARK],
+        // Head
+        [4, 4, 7, 7, PALETTE.INK],
+        [5, 5, 5, 5, PALETTE.WARM_WOOD],
+        [6, 7, 3, 3, PALETTE.WARM_CREAM],
+        // Eyes & nose
+        [5, 6, 1, 1, PALETTE.INK],
+        [9, 6, 1, 1, PALETTE.INK],
+        [7, 8, 1, 1, PALETTE.INK],
+        // Red collar
+        [5, 10, 5, 2, PALETTE.CORAL],
+        // Body & paws
+        [5, 11, 10, 5, PALETTE.INK],
+        [6, 11, 8, 4, PALETTE.WARM_WOOD],
+        [6, 12, 5, 2, PALETTE.SAND],
+        [5, 15, 2, 2, PALETTE.INK],
+        [6, 15, 1, 1, PALETTE.WARM_CREAM],
+        [12, 15, 2, 2, PALETTE.INK],
+        [12, 15, 1, 1, PALETTE.WARM_CREAM],
+      ]);
+
+      svg.append(shadowG, tailG, dogG);
+    } else {
+      // Pixel burger on a plate with animated rising steam wisps
+      const steamG = document.createElementNS(ns, 'g');
+      steamG.setAttribute('class', 'life-anim-steam');
+      addRects(steamG, [
+        [6, 3, 1, 2, PALETTE.WHITE],
+        [7, 2, 1, 1, PALETTE.WARM_CREAM],
+        [10, 2, 1, 2, PALETTE.WHITE],
+        [11, 1, 1, 1, PALETTE.WARM_CREAM],
+        [13, 3, 1, 2, PALETTE.WHITE],
+      ]);
+
+      const burgerG = document.createElementNS(ns, 'g');
+      addRects(burgerG, [
+        // Plate
+        [2, 16, 16, 2, PALETTE.INK],
+        [3, 16, 14, 1, PALETTE.WHITE],
+        [4, 17, 12, 1, PALETTE.LIGHT_STONE],
+        // Outline
+        [5, 6, 10, 1, PALETTE.INK],
+        [4, 7, 12, 9, PALETTE.INK],
+        // Top sesame bun
+        [5, 7, 10, 3, PALETTE.HAIR_YELLOW_DARK],
+        [6, 7, 8, 2, PALETTE.HAIR_YELLOW],
+        [7, 8, 1, 1, PALETTE.WARM_CREAM],
+        [10, 7, 1, 1, PALETTE.WARM_CREAM],
+        [12, 8, 1, 1, PALETTE.WARM_CREAM],
+        // Crisp green lettuce
+        [4, 10, 12, 1, PALETTE.LUSH_GREEN],
+        [5, 10, 3, 1, PALETTE.SUNLIT_SAGE],
+        [10, 10, 4, 1, PALETTE.SUNLIT_SAGE],
+        // Cheese + juicy patty
+        [5, 11, 10, 1, PALETTE.HAIR_YELLOW],
+        [5, 12, 10, 2, PALETTE.DEEP_TIMBER],
+        [6, 12, 8, 1, PALETTE.BARK],
+        // Bottom bun
+        [5, 14, 10, 2, PALETTE.WARM_WOOD],
+        [6, 14, 8, 1, PALETTE.SAND],
+      ]);
+
+      svg.append(steamG, burgerG);
+    }
+
     return svg;
   }
 

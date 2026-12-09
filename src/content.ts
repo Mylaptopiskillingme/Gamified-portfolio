@@ -130,9 +130,36 @@ export interface AboutSection {
   readonly id: string;
   readonly propKind: AboutPropKind;
   readonly propLabel: string;
+  readonly navLabel: string;
   readonly panelTitle: string;
   readonly subtitle: string;
   readonly contentKind: 'bio' | 'skills-tools' | 'quests' | 'experience-education' | 'chapters' | 'contact';
+}
+
+export type LifeLessonAccent = 'mint' | 'indigo' | 'coral';
+
+export interface LifeLessonPhoto {
+  readonly src: string;
+  readonly alt: string;
+  readonly caption?: string;
+}
+
+export interface LifeLessonCard {
+  readonly id: 'football' | 'animals' | 'food';
+  readonly title: string;
+  readonly lesson: string;
+  readonly accent: LifeLessonAccent;
+  readonly story: string;
+  readonly designLink: string;
+  readonly photos: readonly LifeLessonPhoto[];
+}
+
+export interface LifeLessonsContent {
+  readonly tag: string;
+  readonly title: string;
+  readonly headline: string;
+  readonly subline: string;
+  readonly cards: readonly LifeLessonCard[];
 }
 
 export interface AboutContent {
@@ -147,6 +174,7 @@ export interface AboutContent {
   readonly bio: readonly string[];
   readonly chaptersNote: string;
   readonly chapters: readonly { readonly title: string; readonly lesson: string }[];
+  readonly lifeLessons: LifeLessonsContent;
   readonly skills: readonly string[];
   readonly skillPillars: readonly SkillPillar[];
   readonly tools: readonly string[];
@@ -269,6 +297,47 @@ export const CONTENT: PortfolioContent = {
       { title: 'Animals', lesson: 'Empathy' },
       { title: 'Food', lesson: 'Balance' },
     ],
+    lifeLessons: {
+      tag: 'About Me',
+      title: 'Life Outside Pixels',
+      headline: 'None of my best design lessons were design lessons.',
+      subline: 'Football, animals and food taught me how I design.',
+      cards: [
+        {
+          id: 'football',
+          title: 'Football',
+          lesson: 'Discipline',
+          accent: 'mint',
+          story:
+            "Everyone has that one childhood dream that never really leaves them. Football was mine. I played for my school team as its youngest player, joined clubs, and came close to an I-League selection.",
+          designLink:
+            "Talent is only a starting point. The real difference is discipline, consistency, and the willingness to keep working when nobody's watching.",
+          photos: [],
+        },
+        {
+          id: 'animals',
+          title: 'Animals',
+          lesson: 'Empathy',
+          accent: 'indigo',
+          story:
+            "I've actively volunteered in animal shelters, rescued street dogs and even fostered them.",
+          designLink:
+            "Look beyond what's visible. Great design begins with truly understanding the people and the problem.",
+          photos: [],
+        },
+        {
+          id: 'food',
+          title: 'Food',
+          lesson: 'Restraint',
+          accent: 'coral',
+          story:
+            "I'm one of the biggest foodies you'll ever meet, and trying every cuisine is on my bucket list.",
+          designLink:
+            "Just because I can add something doesn't mean I should. Restraint makes design clearer, easier to use, and more enjoyable.",
+          photos: [],
+        },
+      ],
+    },
     skills: [
       'Digital Product Design',
       'UI/UX Design',
@@ -410,7 +479,8 @@ export const CONTENT: PortfolioContent = {
       {
         id: 'about-bookshelf',
         propKind: 'bookshelf',
-        propLabel: 'BOOKSHELF',
+        propLabel: 'AUTOBIOGRAPHY',
+        navLabel: 'Autobiography',
         panelTitle: 'My Story',
         subtitle: 'The human behind the pixels',
         contentKind: 'bio',
@@ -418,34 +488,38 @@ export const CONTENT: PortfolioContent = {
       {
         id: 'about-desk',
         propKind: 'desk',
-        propLabel: 'DESK',
+        propLabel: 'SKILLS',
+        navLabel: 'Skills',
         panelTitle: 'Skills & Tools',
         subtitle: 'Jack of all trades is a master of none, but I sure am a master of some.',
         contentKind: 'skills-tools',
       },
       {
-        id: 'about-photo',
-        propKind: 'photo',
-        propLabel: 'CONTACT',
-        panelTitle: 'Contact & Links',
-        subtitle: 'Open for work — say hello',
-        contentKind: 'contact',
+        id: 'about-noticeboard',
+        propKind: 'noticeboard',
+        propLabel: 'WORK EXPERIENCE',
+        navLabel: 'Work Experience',
+        panelTitle: 'Work Experience',
+        subtitle: 'Four design roles since December 2024',
+        contentKind: 'quests',
       },
       {
         id: 'about-plant',
         propKind: 'plant',
-        propLabel: 'PLANT',
+        propLabel: 'CHEST',
+        navLabel: 'Chest',
         panelTitle: 'Life Outside Pixels',
         subtitle: 'Important chapters of my life',
         contentKind: 'chapters',
       },
       {
-        id: 'about-noticeboard',
-        propKind: 'noticeboard',
-        propLabel: 'QUEST BOARD',
-        panelTitle: 'Work Experience',
-        subtitle: 'Four design roles since December 2024',
-        contentKind: 'quests',
+        id: 'about-photo',
+        propKind: 'photo',
+        propLabel: 'CONTACT',
+        navLabel: 'Contact',
+        panelTitle: 'Contact & Links',
+        subtitle: 'Open for work — say hello',
+        contentKind: 'contact',
       },
     ],
   },

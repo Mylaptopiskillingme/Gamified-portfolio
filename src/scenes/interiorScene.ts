@@ -405,14 +405,18 @@ export class InteriorScene implements Scene {
       }
     }
 
-    // 4. Y-sorted floor props + decor + following pet + player
+    // 4. Y-sorted floor props + decor + following pet + player (player hidden while any panel is open)
     type DrawItem = { sortY: number; draw: () => void };
     const drawList: DrawItem[] = [
-      {
-        sortY: this.player.getSortY(),
-        draw: () =>
-          this.player.render(ctx, this.ctx.assets, this.ctx.getHairVariant()),
-      },
+      ...(!this.ctx.isPanelOpen()
+        ? [
+            {
+              sortY: this.player.getSortY(),
+              draw: () =>
+                this.player.render(ctx, this.ctx.assets, this.ctx.getHairVariant()),
+            },
+          ]
+        : []),
       ...floorProps.map((prop) => ({
         sortY: prop.y + prop.height,
         draw: () => this.renderFloorProp(ctx, prop),
@@ -588,7 +592,7 @@ export class InteriorScene implements Scene {
     centerY: number,
     text: string,
   ): void {
-    const label = text.length > 12 ? `${text.slice(0, 10)}..` : text;
+    const label = text.length > 18 ? `${text.slice(0, 16)}..` : text;
     const { width: textW } = measurePixelText(label, {
       font: '4x5',
       scale: 1,
@@ -634,11 +638,11 @@ export class InteriorScene implements Scene {
   private buildAboutRoom(): void {
     const sections = CONTENT.about.roomSections;
     const presetSlots: readonly { x: number; y: number }[] = [
-      { x: 34, y: 88 },  // Bookshelf (swapped with Desk)
-      { x: 34, y: 36 },  // Desk (swapped with Bookshelf)
-      { x: 194, y: 36 }, // Contact (swapped with Quest Board)
-      { x: 194, y: 88 }, // Plant
-      { x: 114, y: 36 }, // Quest Board (swapped with Contact)
+      { x: 34, y: 88 },  // 1. Autobiography (bottom-left)
+      { x: 34, y: 36 },  // 2. Skills (top-left)
+      { x: 114, y: 36 }, // 3. Work Experience (top-center)
+      { x: 194, y: 88 }, // 4. Chest (bottom-right)
+      { x: 194, y: 36 }, // 5. Contact (top-right)
     ];
 
     sections.forEach((section, index) => {

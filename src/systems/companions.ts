@@ -164,6 +164,7 @@ export class CompanionStore {
   private equippedMount: MountId | null = null;
   private riding = false;
   private readonly rewardedContentIds = new Set<string>();
+  private readonly collectedLessonIds = new Set<string>();
   private readonly listeners = new Set<() => void>();
 
   public getCoins(): number {
@@ -208,6 +209,22 @@ export class CompanionStore {
     this.coins += COMPANIONS.INSPECT_REWARD_COINS;
     this.notify();
     return COMPANIONS.INSPECT_REWARD_COINS;
+  }
+
+  /** Returns true if a Life Outside Pixels lesson card has already been collected. */
+  public isLessonCollected(id: string): boolean {
+    return this.collectedLessonIds.has(id);
+  }
+
+  /** Collects a lesson card once, adding 5 coins to the HUD wallet. Returns true on first collection. */
+  public collectLessonCard(id: string, reward = 5): boolean {
+    if (this.collectedLessonIds.has(id)) return false;
+    this.collectedLessonIds.add(id);
+    if (reward > 0) {
+      this.coins += reward;
+    }
+    this.notify();
+    return true;
   }
 
   public buyOrEquipPet(id: PetId): { ok: boolean; reason?: string } {

@@ -91,12 +91,13 @@ export type ToolIconId =
   | 'illustrator'
   | 'framer'
   | 'shopify'
+  | 'ai-dev'
   | 'photoshop'
   | 'rhino'
   | 'rive'
   | 'chatgpt'
   | 'claude'
-  | 'gemini';
+  | 'antigravity';
 
 export interface ToolItem {
   readonly id: ToolIconId;
@@ -369,12 +370,13 @@ export const CONTENT: PortfolioContent = {
       'Adobe Illustrator',
       'Framer',
       'Shopify',
+      'AI-assisted development',
       'Adobe Photoshop',
       'Rhino 3D',
       'Rive',
       'ChatGPT',
       'Claude',
-      'Google Gemini',
+      'Antigravity',
     ],
     toolGroups: [
       {
@@ -384,6 +386,7 @@ export const CONTENT: PortfolioContent = {
           { id: 'illustrator', name: 'Illustrator', note: 'Vector & Brand' },
           { id: 'framer', name: 'Framer', note: 'Web & Motion' },
           { id: 'shopify', name: 'Shopify', note: 'E-Commerce' },
+          { id: 'ai-dev', name: 'AI-assisted development', note: 'Prototyping & Code' },
         ],
       },
       {
@@ -401,7 +404,7 @@ export const CONTENT: PortfolioContent = {
     aiTools: [
       { id: 'chatgpt', name: 'ChatGPT' },
       { id: 'claude', name: 'Claude' },
-      { id: 'gemini', name: 'Gemini' },
+      { id: 'antigravity', name: 'Antigravity' },
     ],
     // TODO: Education section was not present on https://skandhaguhan.framer.website/
     education: ['TODO: Add education details (degree, institution, graduation year)'],

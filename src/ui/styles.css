@@ -2176,12 +2176,12 @@ body.is-playing {
 }
 
 .skills-tool-slot {
-  flex: 0 1 142px;
-  min-width: 124px;
+  flex: 0 1 auto;
+  min-width: 152px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 11px 12px;
+  padding: 11px 14px;
   background: var(--sand);
   border: 2px solid var(--ink);
   box-shadow:

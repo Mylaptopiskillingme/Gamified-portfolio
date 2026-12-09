@@ -892,6 +892,19 @@ export class PanelManager {
         [6, 8, 1, 1, PALETTE.WHITE],
         [4, 9, 3, 1, PALETTE.WHITE],
       ],
+      // AI-assisted development: crisp code terminal + golden AI spark
+      'ai-dev': [
+        [1, 1, 10, 10, PALETTE.INK],
+        [2, 2, 8, 8, PALETTE.INDIGO_SHADOW],
+        // Pixel prompt chevron >_
+        [3, 4, 1, 1, PALETTE.MINT_LIGHT],
+        [4, 5, 1, 1, PALETTE.MINT_LIGHT],
+        [3, 6, 1, 1, PALETTE.MINT_LIGHT],
+        [5, 7, 3, 1, PALETTE.WHITE],
+        // Golden AI sparkle top-right
+        [8, 3, 1, 3, PALETTE.HAIR_YELLOW],
+        [7, 4, 3, 1, PALETTE.HAIR_YELLOW],
+      ],
       // Adobe Photoshop (Ps badge)
       photoshop: [
         [1, 1, 10, 10, PALETTE.INDIGO_SHADOW],
@@ -939,11 +952,20 @@ export class PanelManager {
         [8, 8, 2, 2, PALETTE.CORAL_SHADOW],
         [5, 5, 2, 2, PALETTE.WARM_CREAM],
       ],
-      // Google Gemini 4-point star
-      gemini: [
-        [5, 1, 2, 10, PALETTE.INDIGO],
-        [1, 5, 10, 2, PALETTE.POND_SHIMMER],
-        [4, 4, 4, 4, PALETTE.INDIGO_LIGHT],
+      // Antigravity multicolor rising A / delta arch mark
+      antigravity: [
+        // Peak (indigo/blue)
+        [5, 1, 2, 2, PALETTE.INDIGO],
+        [4, 2, 4, 2, PALETTE.INDIGO_LIGHT],
+        // Left ascending leg (blue -> mint)
+        [3, 4, 2, 3, PALETTE.POND_SHIMMER],
+        [2, 6, 2, 3, PALETTE.MINT],
+        [1, 8, 2, 3, PALETTE.MINT_LIGHT],
+        // Right ascending leg (coral -> hair-yellow)
+        [7, 4, 2, 3, PALETTE.CORAL],
+        [8, 6, 2, 3, PALETTE.HAIR_YELLOW],
+        [9, 8, 2, 3, PALETTE.HAIR_YELLOW_DARK],
+        // Floating inner orbit highlight
         [5, 5, 2, 2, PALETTE.WHITE],
       ],
     };

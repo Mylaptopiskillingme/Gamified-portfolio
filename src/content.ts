@@ -6,7 +6,7 @@
  * - Add a project       -> append 1 object to `CONTENT.projects`
  * - Add an About prop   -> append 1 object to `CONTENT.about.roomSections`
  * - Add a Quest         -> append 1 object to `CONTENT.quests`
- * - Add an AI stage     -> append 1 object to `CONTENT.aiWorkflow`
+ * - Add an AI stage     -> append 1 object to `CONTENT.aiWorkflow.stages`
  */
 
 import traveligoCover from './assets/projects/traveligo/cover.png';
@@ -207,14 +207,43 @@ export interface ProjectContent {
   readonly caseStudyUrl: string;
 }
 
+export type AiStepActor = 'me' | 'ai' | 'both';
+
+export interface AiWorkflowStep {
+  readonly who: AiStepActor;
+  readonly text: string;
+}
+
+export interface AiWorkflowBranch {
+  readonly id: string;
+  readonly label: string;
+  readonly steps: readonly AiWorkflowStep[];
+}
+
+export interface AiWorkflowProof {
+  readonly project: string;
+  readonly note: string;
+  readonly url: string;
+}
+
 export interface AiWorkflowStage {
   readonly id: string;
-  readonly propKind: AiPropKind;
-  readonly stage: string;
-  readonly aiDoes: string;
-  readonly humanDecides: string;
-  readonly tools: readonly string[];
-  readonly isPlaceholder?: boolean;
+  readonly number: number;
+  readonly name: string;
+  readonly story: string;
+  readonly branchPrompt?: string;
+  readonly branches?: readonly AiWorkflowBranch[];
+  readonly steps: readonly AiWorkflowStep[];
+  readonly proof: AiWorkflowProof | null;
+}
+
+export interface AiWorkflowContent {
+  readonly headline: string;
+  readonly legend: {
+    readonly me: string;
+    readonly ai: string;
+  };
+  readonly stages: readonly AiWorkflowStage[];
 }
 
 export interface PortfolioContent {
@@ -227,7 +256,7 @@ export interface PortfolioContent {
     readonly tagline: string;
     readonly body: string;
   };
-  readonly aiWorkflow: readonly AiWorkflowStage[];
+  readonly aiWorkflow: AiWorkflowContent;
 }
 
 export const CONTENT: PortfolioContent = {
@@ -656,62 +685,151 @@ export const CONTENT: PortfolioContent = {
     body: "AI wasn't used to make design decisions for me, it was used to remove repetitive research and exploration work so I could spend more time evaluating ideas, validating assumptions, and refining the final experience.",
   },
 
-  // Stage titles match https://skandhaguhan.framer.website/ai; hover details were not in static HTML
-  // Adding a new AI workflow stage is a single-object addition here.
-  aiWorkflow: [
-    {
-      id: 'problem-brief',
-      propKind: 'monitor',
-      stage: 'Problem brief',
-      aiDoes: 'TODO: Describe what AI assists you with during the Problem brief stage.',
-      humanDecides: 'TODO: Describe what you decide yourself during the Problem brief stage.',
-      tools: ['TODO: Add AI tools used in this stage'],
-      isPlaceholder: true,
+  aiWorkflow: {
+    headline: 'AI widens the view. I make the call.',
+    legend: {
+      me: 'What I do fully myself',
+      ai: 'What AI assists me with',
     },
-    {
-      id: 'secondary-research',
-      propKind: 'whiteboard',
-      stage: 'Secondary research',
-      aiDoes: 'TODO: Describe what AI assists you with during Secondary research.',
-      humanDecides: 'TODO: Describe what you decide yourself during Secondary research.',
-      tools: ['TODO: Add AI tools used in this stage'],
-      isPlaceholder: true,
-    },
-    {
-      id: 'primary-research',
-      propKind: 'notes',
-      stage: 'Primary research',
-      aiDoes: 'TODO: Describe what AI assists you with during Primary research.',
-      humanDecides: 'TODO: Describe what you decide yourself during Primary research.',
-      tools: ['TODO: Add AI tools used in this stage'],
-      isPlaceholder: true,
-    },
-    {
-      id: 'validation',
-      propKind: 'monitor',
-      stage: 'Validation',
-      aiDoes: 'TODO: Describe what AI assists you with during Validation.',
-      humanDecides: 'TODO: Describe what you decide yourself during Validation.',
-      tools: ['TODO: Add AI tools used in this stage'],
-      isPlaceholder: true,
-    },
-    {
-      id: 'design-exploration',
-      propKind: 'whiteboard',
-      stage: 'Design Exploration',
-      aiDoes: 'TODO: Describe what AI assists you with during Design Exploration.',
-      humanDecides: 'TODO: Describe what you decide yourself during Design Exploration.',
-      tools: ['TODO: Add AI tools used in this stage'],
-      isPlaceholder: true,
-    },
-    {
-      id: 'usability-testing',
-      propKind: 'notes',
-      stage: 'Usability Testing',
-      aiDoes: 'TODO: Describe what AI assists you with during Usability Testing.',
-      humanDecides: 'TODO: Describe what you decide yourself during Usability Testing.',
-      tools: ['TODO: Add AI tools used in this stage'],
-      isPlaceholder: true,
-    },
-  ],
+    stages: [
+      {
+        id: 'problem',
+        number: 1,
+        name: 'Problem brief',
+        story: 'Start with the real problem',
+        branchPrompt: 'Choose your user group',
+        branches: [
+          {
+            id: 'casual',
+            label: 'Casual Users',
+            steps: [
+              {
+                who: 'me',
+                text: "Meet and talk with users, have a casual conversation and find what are the pain points they're having in their day to day life",
+              },
+              {
+                who: 'me',
+                text: 'Locate and target the gap or the unmet need',
+              },
+              {
+                who: 'ai',
+                text: 'Search to see if there already is a solution for this, if so enquire why that solution is not being used',
+              },
+              {
+                who: 'me',
+                text: 'Find the closest solution and do SWOT analysis',
+              },
+              {
+                who: 'both',
+                text: 'Gather all the insights and restructure the problem statement to rightfully serve the unmet need',
+              },
+            ],
+          },
+          {
+            id: 'edge-case',
+            label: 'Edge Case Users',
+            steps: [
+              {
+                who: 'me',
+                text: 'Find and locate an edge case user to whom you can deliver the maximum impact (eg last mile riders)',
+              },
+              {
+                who: 'me',
+                text: 'Shadow them for the whole day and document their end to end journey and their touch points.',
+              },
+              {
+                who: 'me',
+                text: 'Have a casual conversation with the rider and reinforce your learnings to make sure you have all the right facts',
+              },
+              {
+                who: 'both',
+                text: 'Synthesise all your research and come up with a gap or an unmet need and create a problem statement',
+              },
+            ],
+          },
+        ],
+        steps: [],
+        proof: null,
+      },
+      {
+        id: 'secondary',
+        number: 2,
+        name: 'Secondary research',
+        story: 'Read everything',
+        proof: null,
+        steps: [
+          { who: 'ai', text: 'Expand and accelerate research' },
+          { who: 'ai', text: 'Synthesise research and surface key insights' },
+          {
+            who: 'me',
+            text: 'I infer and make the conclusion after looking through the targeted research and the sources',
+          },
+        ],
+      },
+      {
+        id: 'primary',
+        number: 3,
+        name: 'Primary research',
+        story: 'Talk to real people',
+        proof: null,
+        steps: [
+          { who: 'ai', text: 'Use AI to generate deeper, more targeted questions' },
+          { who: 'me', text: 'Choose the right method for primary research' },
+        ],
+      },
+      {
+        id: 'validation',
+        number: 4,
+        name: 'Validation',
+        story: 'Check the problem is real',
+        proof: null,
+        steps: [
+          {
+            who: 'ai',
+            text: 'Use AI to synthesise primary and secondary research, validate the problem, and refine the brief',
+          },
+          {
+            who: 'me',
+            text: "Evaluate the refined briefs against the identified problem or unmet need to determine whether they effectively address the gap and satisfy the target user's expectations.",
+          },
+        ],
+      },
+      {
+        id: 'design',
+        number: 5,
+        name: 'Design exploration',
+        story: 'Make, compare, combine',
+        proof: null,
+        steps: [
+          {
+            who: 'me',
+            text: 'Create the first concepts myself for an unfiltered starting point',
+          },
+          {
+            who: 'ai',
+            text: 'Use multiple AI tools to rapidly generate and compare multiple screen directions to widen my field of view',
+          },
+          { who: 'ai', text: 'Critique my final iteration and suggest refinements' },
+          { who: 'me', text: 'Combine the strongest ideas into my own iteration' },
+        ],
+      },
+      {
+        id: 'usability',
+        number: 6,
+        name: 'Usability testing',
+        story: 'Try to break it',
+        proof: null,
+        steps: [
+          {
+            who: 'ai',
+            text: 'Use AI to stress-test my designs from different user perspectives before real testing',
+          },
+          {
+            who: 'me',
+            text: 'Test the digital prototype with target users in real-world scenarios to evaluate its intuitiveness, usability, and effectiveness in addressing the identified problem.',
+          },
+        ],
+      },
+    ],
+  },
 };

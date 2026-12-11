@@ -247,35 +247,46 @@ export function renderClassicPortfolio(
 
   const aiGrid = document.createElement('div');
   aiGrid.className = 'classic-three-col';
-  aiWorkflow.forEach((stage, index) => {
+  aiWorkflow.stages.forEach((stage) => {
     const card = document.createElement('article');
     card.className = 'classic-card';
 
     const stageNum = document.createElement('span');
     stageNum.className = 'classic-meta';
-    stageNum.textContent = `Stage ${index + 1}`;
+    stageNum.textContent = `Stage ${stage.number}`;
 
     const h3 = document.createElement('h3');
-    h3.textContent = stage.stage;
+    h3.textContent = stage.name;
 
-    const aiP = document.createElement('p');
-    aiP.innerHTML = `<strong>What AI does:</strong> ${escapeHtml(stage.aiDoes)}`;
-    if (stage.aiDoes.includes('TODO:')) aiP.classList.add('is-todo');
+    card.append(stageNum, h3);
 
-    const humanP = document.createElement('p');
-    humanP.innerHTML = `<strong>What I decide:</strong> ${escapeHtml(stage.humanDecides)}`;
-    if (stage.humanDecides.includes('TODO:')) humanP.classList.add('is-todo');
+    const actorLabel = (who: 'me' | 'ai' | 'both'): string =>
+      who === 'both' ? 'ME + AI' : who === 'ai' ? 'AI' : 'ME';
 
-    const toolsUl = document.createElement('ul');
-    toolsUl.className = 'panel-tags';
-    for (const tool of stage.tools) {
-      const li = document.createElement('li');
-      li.textContent = tool;
-      if (tool.includes('TODO:')) li.classList.add('is-todo');
-      toolsUl.append(li);
+    if (stage.branches && stage.branches.length > 0) {
+      for (const branch of stage.branches) {
+        const subH4 = document.createElement('h4');
+        subH4.textContent = branch.label;
+        const stepsUl = document.createElement('ul');
+        stepsUl.className = 'classic-list';
+        for (const step of branch.steps) {
+          const li = document.createElement('li');
+          li.innerHTML = `<strong>${actorLabel(step.who)}:</strong> ${escapeHtml(step.text)}`;
+          stepsUl.append(li);
+        }
+        card.append(subH4, stepsUl);
+      }
+    } else if (stage.steps.length > 0) {
+      const stepsUl = document.createElement('ul');
+      stepsUl.className = 'classic-list';
+      for (const step of stage.steps) {
+        const li = document.createElement('li');
+        li.innerHTML = `<strong>${actorLabel(step.who)}:</strong> ${escapeHtml(step.text)}`;
+        stepsUl.append(li);
+      }
+      card.append(stepsUl);
     }
 
-    card.append(stageNum, h3, aiP, humanP, toolsUl);
     aiGrid.append(card);
   });
   aiSection.append(aiGrid);

@@ -8,6 +8,7 @@
 
 import { AssetLoader } from '../assets/assetLoader';
 import { SceneId } from '../constants';
+import { CONTENT } from '../content';
 import { AudioSystem } from '../systems/audio';
 import { CompanionStore } from '../systems/companions';
 
@@ -17,6 +18,7 @@ export interface HudElements {
   readonly homeBtn: HTMLButtonElement;
   readonly locationEl: HTMLElement;
   readonly visitedEl: HTMLElement;
+  readonly stagesEl: HTMLElement;
   readonly coinsEl: HTMLElement;
   readonly mountToggleBtn: HTMLButtonElement;
   readonly muteBtn: HTMLButtonElement;
@@ -149,6 +151,14 @@ export class HudController {
 
   private syncCompanionHud(): void {
     this.setPillText(this.elements.coinsEl, `${this.companions.getCoins()} Coins`);
+
+    const showStages = this.currentScene === 'ai';
+    this.elements.stagesEl.hidden = !showStages;
+    if (showStages) {
+      const done = this.companions.getCompletedAiStagesCount();
+      const total = CONTENT.aiWorkflow.stages.length;
+      this.setPillText(this.elements.stagesEl, `Stages ${done}/${total}`);
+    }
 
     const hasMount = this.companions.getEquippedMount() !== null;
     const showMountBtn = hasMount && this.currentScene === 'village';

@@ -14,7 +14,9 @@ import { COMPANIONS, PALETTE } from '../constants';
 import {
   AboutFactIcon,
   AboutSection,
+  AiWorkflowBranch,
   AiWorkflowStage,
+  AiWorkflowStep,
   CONTENT,
   LifeLessonCard,
   ProjectContent,
@@ -30,6 +32,8 @@ export type PanelRequest =
   | { readonly kind: 'about'; readonly section: AboutSection }
   | { readonly kind: 'project'; readonly project: ProjectContent }
   | { readonly kind: 'ai'; readonly stage: AiWorkflowStage }
+  | { readonly kind: 'ai-legend' }
+  | { readonly kind: 'ai-finale' }
   | { readonly kind: 'pet-shop'; readonly pet: PetDef }
   | { readonly kind: 'mount-shop'; readonly mount: MountDef }
   | { readonly kind: 'controls' };
@@ -64,6 +68,7 @@ export class PanelManager {
   private previouslyFocused: HTMLElement | null = null;
   private extraKeyHandler: ((event: KeyboardEvent) => void) | null = null;
   private escapeOverride: (() => boolean) | null = null;
+  private activeCleanup: (() => void) | null = null;
   private readonly readQuestIds = new Set<string>();
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
@@ -126,6 +131,11 @@ export class PanelManager {
       this.closeTimer = null;
     }
 
+    if (this.activeCleanup) {
+      this.activeCleanup();
+      this.activeCleanup = null;
+    }
+
     this.extraKeyHandler = null;
     this.escapeOverride = null;
     this.previouslyFocused =
@@ -136,17 +146,22 @@ export class PanelManager {
       content,
       onKey,
       onEscape,
+      onCleanup,
       wideStory,
       fixedQuest,
       lifePanel,
+      aiPanel,
       celebrateBackdrop,
+      initialFocus,
     } = this.buildContent(request);
     this.extraKeyHandler = onKey ?? null;
     this.escapeOverride = onEscape ?? null;
+    this.activeCleanup = onCleanup ?? null;
 
     this.dialog.classList.toggle('panel-dialog--story', Boolean(wideStory));
     this.dialog.classList.toggle('panel-dialog--quest', Boolean(fixedQuest));
     this.dialog.classList.toggle('panel-dialog--life', Boolean(lifePanel));
+    this.dialog.classList.toggle('panel-dialog--ai', Boolean(aiPanel));
     this.backdrop.classList.toggle('panel-backdrop--celebrate', Boolean(celebrateBackdrop));
     this.dialog.style.setProperty('--panel-accent', accent);
     this.dialog.replaceChildren(content);
@@ -160,11 +175,15 @@ export class PanelManager {
     this.openState = true;
     this.onToggleOpen(true);
 
-    const focusables = this.getFocusables();
-    if (focusables.length > 0) {
-      focusables[0].focus();
+    if (initialFocus && this.dialog.contains(initialFocus)) {
+      initialFocus.focus();
     } else {
-      this.dialog.focus();
+      const focusables = this.getFocusables();
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      } else {
+        this.dialog.focus();
+      }
     }
   }
 
@@ -174,6 +193,10 @@ export class PanelManager {
     this.openState = false;
     this.extraKeyHandler = null;
     this.escapeOverride = null;
+    if (this.activeCleanup) {
+      this.activeCleanup();
+      this.activeCleanup = null;
+    }
     this.backdrop.classList.remove('is-open');
     this.backdrop.classList.add('is-closing');
     this.onToggleOpen(false);
@@ -185,7 +208,12 @@ export class PanelManager {
     const finalize = (): void => {
       this.backdrop.hidden = true;
       this.backdrop.classList.remove('is-closing', 'panel-backdrop--celebrate');
-      this.dialog.classList.remove('panel-dialog--story', 'panel-dialog--quest', 'panel-dialog--life');
+      this.dialog.classList.remove(
+        'panel-dialog--story',
+        'panel-dialog--quest',
+        'panel-dialog--life',
+        'panel-dialog--ai',
+      );
       this.dialog.replaceChildren();
       this.closeTimer = null;
 
@@ -207,10 +235,13 @@ export class PanelManager {
     content: HTMLElement;
     onKey?: (event: KeyboardEvent) => void;
     onEscape?: () => boolean;
+    onCleanup?: () => void;
     wideStory?: boolean;
     fixedQuest?: boolean;
     lifePanel?: boolean;
+    aiPanel?: boolean;
     celebrateBackdrop?: boolean;
+    initialFocus?: HTMLElement;
   } {
     switch (request.kind) {
       case 'about': {
@@ -250,10 +281,30 @@ export class PanelManager {
           onKey: result.onKey,
         };
       }
-      case 'ai':
+      case 'ai': {
+        const result = this.renderAiStagePanel(request.stage);
         return {
           accent: PALETTE.MINT,
-          content: this.renderAiStagePanel(request.stage),
+          content: result.element,
+          onKey: result.onKey,
+          onCleanup: result.onCleanup,
+          initialFocus: result.initialFocus,
+          wideStory: true,
+          aiPanel: true,
+        };
+      }
+      case 'ai-legend':
+        return {
+          accent: PALETTE.MINT,
+          content: this.renderAiLegendPanel(),
+        };
+      case 'ai-finale':
+        return {
+          accent: PALETTE.MINT,
+          content: this.renderAiFinalePanel(),
+          wideStory: true,
+          aiPanel: true,
+          celebrateBackdrop: true,
         };
       case 'pet-shop':
         return {
@@ -2751,32 +2802,1305 @@ export class PanelManager {
     return { element: root, onKey };
   }
 
-  /* --- 3. How I Use AI Workflow Stage Renderer --- */
+  /* --- 3. How I Use AI Workflow Renderers --- */
 
-  private renderAiStagePanel(stage: AiWorkflowStage): HTMLElement {
+  private createAiActorIcon(who: 'me' | 'ai'): SVGSVGElement {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('width', '16');
+    svg.setAttribute('height', '16');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add('ai-actor-svg');
+
+    const add = (rects: readonly [number, number, number, number, string][]): void => {
+      for (const [x, y, w, h, fill] of rects) {
+        const r = document.createElementNS(ns, 'rect');
+        r.setAttribute('x', String(x));
+        r.setAttribute('y', String(y));
+        r.setAttribute('width', String(w));
+        r.setAttribute('height', String(h));
+        r.setAttribute('fill', fill);
+        svg.append(r);
+      }
+    };
+
+    if (who === 'ai') {
+      // Crisp 4-point pixel sparkle
+      add([
+        [5, 1, 2, 10, PALETTE.INDIGO],
+        [1, 5, 10, 2, PALETTE.INDIGO],
+        [4, 4, 4, 4, PALETTE.INDIGO_LIGHT],
+        [5, 5, 2, 2, PALETTE.WHITE],
+        [9, 2, 1, 1, PALETTE.INDIGO],
+        [2, 9, 1, 1, PALETTE.INDIGO],
+      ]);
+    } else {
+      // Crisp pixel open hand icon
+      add([
+        [4, 2, 1, 4, PALETTE.INK],
+        [6, 1, 1, 5, PALETTE.INK],
+        [8, 2, 1, 4, PALETTE.INK],
+        [2, 5, 1, 3, PALETTE.INK],
+        [3, 5, 6, 5, PALETTE.INK],
+        [4, 6, 4, 3, PALETTE.SUNLIT_SAGE],
+        [4, 3, 1, 3, PALETTE.SUNLIT_SAGE],
+        [6, 2, 1, 4, PALETTE.SUNLIT_SAGE],
+        [8, 3, 1, 3, PALETTE.SUNLIT_SAGE],
+        [3, 6, 1, 2, PALETTE.SUNLIT_SAGE],
+      ]);
+    }
+    return svg;
+  }
+
+  private renderAiLegendPanel(): HTMLElement {
     const root = document.createElement('div');
+    root.className = 'ai-legend-root';
     root.append(
-      this.createHeader(stage.stage, CONTENT.aiIntro.tagline, 'HOW I USE AI'),
+      this.createHeader(
+        'How to read this room',
+        CONTENT.aiWorkflow.headline,
+        'HOW I USE AI',
+      ),
     );
 
     const body = document.createElement('div');
-    body.className = 'panel-body';
+    body.className = 'panel-body ai-legend-body';
 
-    if (stage.isPlaceholder) {
-      const notice = document.createElement('div');
-      notice.className = 'todo-banner';
-      notice.textContent =
-        'TODO: This workflow stage is currently a placeholder. Fill in your exact details in src/content.ts.';
-      body.append(notice);
+    const intro = document.createElement('p');
+    intro.className = 'panel-copy';
+    intro.textContent =
+      'Follow the glowing floor trail from Station 1 to 6 in any order. Each station shows which parts I own myself and where AI helps widen my view.';
+
+    const grid = document.createElement('div');
+    grid.className = 'ai-legend-grid';
+
+    const meCard = document.createElement('div');
+    meCard.className = 'ai-legend-card ai-legend-card--me';
+    const mePill = document.createElement('span');
+    mePill.className = 'ai-actor-pill ai-actor-pill--me';
+    mePill.append(this.createAiActorIcon('me'), document.createTextNode('ME'));
+    const meDesc = document.createElement('p');
+    meDesc.className = 'ai-legend-desc';
+    meDesc.textContent = CONTENT.aiWorkflow.legend.me;
+    meCard.append(mePill, meDesc);
+
+    const aiCard = document.createElement('div');
+    aiCard.className = 'ai-legend-card ai-legend-card--ai';
+    const aiPill = document.createElement('span');
+    aiPill.className = 'ai-actor-pill ai-actor-pill--ai';
+    aiPill.append(this.createAiActorIcon('ai'), document.createTextNode('AI'));
+    const aiDesc = document.createElement('p');
+    aiDesc.className = 'ai-legend-desc';
+    aiDesc.textContent = CONTENT.aiWorkflow.legend.ai;
+    aiCard.append(aiPill, aiDesc);
+
+    grid.append(meCard, aiCard);
+
+    const tip = document.createElement('p');
+    tip.className = 'ai-legend-tip';
+    tip.textContent =
+      'Watch the brief floating behind you evolve as you complete stages. Complete all 6 to light up the main monitor at the top of the room.';
+
+    body.append(intro, grid, tip);
+    root.append(body);
+    return root;
+  }
+
+  private createAiBranchIcon(branchId: string): SVGSVGElement {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 20 20');
+    svg.setAttribute('width', '44');
+    svg.setAttribute('height', '44');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add('ai-branch-svg');
+
+    const add = (rects: readonly [number, number, number, number, string][]): void => {
+      for (const [x, y, w, h, fill] of rects) {
+        const r = document.createElementNS(ns, 'rect');
+        r.setAttribute('x', String(x));
+        r.setAttribute('y', String(y));
+        r.setAttribute('width', String(w));
+        r.setAttribute('height', String(h));
+        r.setAttribute('fill', fill);
+        svg.append(r);
+      }
+    };
+
+    if (branchId === 'casual') {
+      // Two friendly pixel user avatars with a chat bubble
+      add([
+        // Left person
+        [4, 4, 4, 4, PALETTE.INK],
+        [5, 5, 2, 2, PALETTE.WARM_CREAM],
+        [3, 9, 6, 7, PALETTE.INK],
+        [4, 10, 4, 5, PALETTE.MINT],
+        // Right person
+        [12, 5, 4, 4, PALETTE.INK],
+        [13, 6, 2, 2, PALETTE.WARM_CREAM],
+        [11, 10, 6, 6, PALETTE.INK],
+        [12, 11, 4, 4, PALETTE.INDIGO_LIGHT],
+        // Chat spark between them
+        [9, 2, 3, 2, PALETTE.INK],
+        [10, 2, 1, 1, PALETTE.HAIR_YELLOW],
+      ]);
+    } else {
+      // Edge-case spotlight / helmet rider emblem
+      add([
+        // Target / spotlight ring
+        [3, 3, 14, 14, PALETTE.INK],
+        [4, 4, 12, 12, PALETTE.WARM_CREAM],
+        [6, 6, 8, 8, PALETTE.CORAL_LIGHT],
+        // Rider helmet & visor inside spotlight
+        [7, 6, 6, 5, PALETTE.INK],
+        [8, 7, 4, 3, PALETTE.CORAL],
+        [10, 8, 2, 1, PALETTE.WHITE],
+        // Shoulders
+        [6, 12, 8, 4, PALETTE.INK],
+        [7, 13, 6, 2, PALETTE.HAIR_YELLOW],
+        // Crosshair ticks
+        [9, 1, 2, 2, PALETTE.INK],
+        [9, 17, 2, 2, PALETTE.INK],
+        [1, 9, 2, 2, PALETTE.INK],
+        [17, 9, 2, 2, PALETTE.INK],
+      ]);
     }
 
-    body.append(
-      this.createCopyBlock('What AI does', stage.aiDoes),
-      this.createCopyBlock('What I decide myself', stage.humanDecides),
-      this.createTagBlock('Tools I use', stage.tools),
-    );
+    return svg;
+  }
 
-    root.append(body);
+  private createAiStepCard(step: AiWorkflowStep, isEntering: boolean): HTMLLIElement {
+    const li = document.createElement('li');
+    li.className = `ai-step-card ai-step-card--${step.who}${isEntering ? ' is-entering' : ''}`;
+
+    const topRow = document.createElement('div');
+    topRow.className = 'ai-step-card-top';
+
+    const actorPill = document.createElement('span');
+    actorPill.className = `ai-actor-pill ai-actor-pill--${step.who}`;
+    if (step.who === 'both') {
+      actorPill.append(
+        this.createAiActorIcon('me'),
+        this.createAiActorIcon('ai'),
+        document.createTextNode('ME + AI'),
+      );
+    } else {
+      actorPill.append(
+        this.createAiActorIcon(step.who),
+        document.createTextNode(step.who === 'ai' ? 'AI' : 'ME'),
+      );
+    }
+
+    const roleHint = document.createElement('span');
+    roleHint.className = `ai-step-stamp-tag ai-step-stamp-tag--${step.who}`;
+    roleHint.textContent =
+      step.who === 'both'
+        ? 'ME & AI TOGETHER'
+        : step.who === 'ai'
+          ? 'AI ASSIST'
+          : 'OWNED BY ME';
+
+    topRow.append(actorPill, roleHint);
+
+    const textEl = document.createElement('p');
+    textEl.className = 'ai-step-text';
+    textEl.textContent = step.text;
+
+    li.append(topRow, textEl);
+    return li;
+  }
+
+  private renderAiStagePanel(stage: AiWorkflowStage): {
+    element: HTMLElement;
+    onKey: (event: KeyboardEvent) => void;
+    onCleanup: () => void;
+    initialFocus?: HTMLElement;
+  } {
+    const stages = CONTENT.aiWorkflow.stages;
+    const stageIndex = stages.findIndex((s) => s.id === stage.id);
+    const totalStages = stages.length;
+    const branches = stage.branches ?? [];
+    const hasBranches = branches.length > 0;
+    const totalSteps = stage.steps.length;
+    const isEmptyStage = !hasBranches && totalSteps === 0;
+    const isDesignStage = stage.id === 'design';
+
+    const root = document.createElement('div');
+    root.className = 'ai-stage-shell';
+
+    // Accessible live region for reveal, completion, coin award, and combine updates
+    const liveStatus = document.createElement('p');
+    liveStatus.className = 'sr-only';
+    liveStatus.setAttribute('aria-live', 'polite');
+    liveStatus.setAttribute('aria-atomic', 'true');
+    root.append(liveStatus);
+
+    // Compute "Who's driving" from the stage steps or branches (hidden when empty)
+    const allStageSteps = hasBranches
+      ? branches.flatMap((b) => b.steps)
+      : stage.steps;
+    const hasMe = allStageSteps.some((s) => s.who === 'me' || s.who === 'both');
+    const hasAi = allStageSteps.some((s) => s.who === 'ai' || s.who === 'both');
+    const driver: 'me' | 'ai' | 'both' | null = isEmptyStage
+      ? null
+      : hasMe && hasAi
+        ? 'both'
+        : hasMe
+          ? 'me'
+          : 'ai';
+
+    // Header
+    const header = document.createElement('div');
+    header.className = 'ai-stage-header';
+
+    const headerMain = document.createElement('div');
+    headerMain.className = 'ai-stage-header-main';
+
+    const metaRow = document.createElement('div');
+    metaRow.className = 'ai-stage-meta-row';
+
+    const numTag = document.createElement('span');
+    numTag.className = 'panel-tag ai-stage-tag';
+    numTag.textContent = `STAGE ${String(stage.number).padStart(2, '0')} / ${String(totalStages).padStart(2, '0')}`;
+    metaRow.append(numTag);
+
+    if (driver !== null) {
+      const driverWrap = document.createElement('span');
+      driverWrap.className = `ai-driver-badge ai-driver-badge--${driver}`;
+      const driverLead = document.createElement('span');
+      driverLead.className = 'ai-driver-lead';
+      driverLead.textContent = "Who's driving:";
+      driverWrap.append(driverLead);
+
+      if (driver === 'me' || driver === 'both') {
+        driverWrap.append(this.createAiActorIcon('me'));
+      }
+      if (driver === 'ai' || driver === 'both') {
+        driverWrap.append(this.createAiActorIcon('ai'));
+      }
+
+      const driverVal = document.createElement('strong');
+      driverVal.className = 'ai-driver-val';
+      driverVal.textContent =
+        driver === 'both' ? 'BOTH' : driver === 'me' ? 'ME' : 'AI';
+      driverWrap.append(driverVal);
+      metaRow.append(driverWrap);
+    }
+
+    const titleEl = document.createElement('h2');
+    titleEl.id = 'panel-title';
+    titleEl.className = 'ai-stage-title';
+    titleEl.textContent = stage.name;
+
+    headerMain.append(metaRow, titleEl);
+
+    if (!isEmptyStage && stage.story) {
+      const storyEl = document.createElement('p');
+      storyEl.className = 'ai-stage-story';
+      storyEl.textContent = stage.story;
+      headerMain.append(storyEl);
+    }
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'panel-close';
+    closeBtn.setAttribute('aria-label', 'Close panel');
+    closeBtn.textContent = '✕';
+    closeBtn.addEventListener('click', () => this.close());
+
+    header.append(headerMain, closeBtn);
+    root.append(header);
+
+    // Scrollable Body
+    const body = document.createElement('div');
+    body.className = isDesignStage
+      ? 'ai-stage-body ai-stage-body--design'
+      : 'ai-stage-body';
+
+    const stepsColumn = document.createElement('div');
+    stepsColumn.className = 'ai-steps-column';
+
+    let revealedCount = 0;
+    const autoRevealTimers: number[] = [];
+
+    const clearAutoTimers = (): void => {
+      while (autoRevealTimers.length > 0) {
+        const id = autoRevealTimers.pop();
+        if (id !== undefined) {
+          window.clearTimeout(id);
+        }
+      }
+    };
+
+    const progressStrip = document.createElement('div');
+    progressStrip.className = 'ai-step-progress-strip';
+
+    const stepsDeck = document.createElement('ol');
+    stepsDeck.className = 'ai-steps-deck';
+    stepsDeck.setAttribute('aria-label', `${stage.name} workflow steps`);
+
+    // Footer (declared early so completion updates dots/counts live)
+    const footer = document.createElement('div');
+    footer.className = 'story-footer ai-stage-footer';
+
+    const footerProgress = document.createElement('div');
+    footerProgress.className = 'ai-footer-progress';
+
+    const dotsWrap = document.createElement('div');
+    dotsWrap.className = 'story-dots ai-footer-dots';
+    dotsWrap.setAttribute('role', 'navigation');
+    dotsWrap.setAttribute('aria-label', 'AI workflow stages');
+
+    const countLabel = document.createElement('span');
+    countLabel.className = 'ai-footer-count';
+
+    const footerActions = document.createElement('div');
+    footerActions.className = 'story-footer-actions';
+
+    const renderFooter = (): void => {
+      dotsWrap.replaceChildren();
+      stages.forEach((st, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        const isCurrent = idx === stageIndex;
+        const isDone = this.companions.isAiStageCompleted(st.id);
+        dot.className = 'ai-stage-dot';
+        if (isCurrent) dot.classList.add('is-active');
+        if (isDone) dot.classList.add('is-complete');
+        dot.setAttribute(
+          'aria-label',
+          `Stage ${st.number}: ${st.name}${isDone ? ' (completed)' : ''}`,
+        );
+        if (isCurrent) dot.setAttribute('aria-current', 'step');
+        dot.addEventListener('click', () => {
+          if (idx === stageIndex) return;
+          this.audio.playPromptBlip();
+          this.open({ kind: 'ai', stage: st });
+        });
+        dotsWrap.append(dot);
+      });
+
+      const doneCount = this.companions.getCompletedAiStagesCount();
+      countLabel.textContent = `Stages ${doneCount}/${totalStages}`;
+
+      footerActions.replaceChildren();
+
+      if (stageIndex > 0) {
+        const prevStage = stages[stageIndex - 1];
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'btn-secondary story-prev-btn';
+        prevBtn.textContent = `← ${prevStage.number}. ${prevStage.name}`;
+        prevBtn.addEventListener('click', () => {
+          this.audio.playPromptBlip();
+          this.open({ kind: 'ai', stage: prevStage });
+        });
+        footerActions.append(prevBtn);
+      }
+
+      const escHint = document.createElement('span');
+      escHint.className = 'story-esc-hint';
+      escHint.innerHTML = '<kbd>←</kbd><kbd>→</kbd> stages · <kbd>Esc</kbd> close';
+      footerActions.append(escHint);
+
+      if (stageIndex >= 0 && stageIndex < totalStages - 1) {
+        const nextStage = stages[stageIndex + 1];
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'btn-primary story-next-btn';
+        nextBtn.textContent = `Next: ${nextStage.name} →`;
+        nextBtn.addEventListener('click', () => {
+          this.audio.playPromptBlip();
+          this.open({ kind: 'ai', stage: nextStage });
+        });
+        footerActions.append(nextBtn);
+      } else if (doneCount >= totalStages) {
+        const finaleBtn = document.createElement('button');
+        finaleBtn.type = 'button';
+        finaleBtn.className = 'btn-primary story-next-btn';
+        finaleBtn.textContent = 'Main Monitor Finale →';
+        finaleBtn.addEventListener('click', () => {
+          this.audio.playInteract();
+          this.open({ kind: 'ai-finale' });
+        });
+        footerActions.append(finaleBtn);
+      }
+    };
+
+    const triggerComplete = (): void => {
+      const awarded = this.companions.completeAiStage(stage.id, 10);
+      if (awarded) {
+        this.audio.playCoin();
+      }
+      renderFooter();
+      const doneCount = this.companions.getCompletedAiStagesCount();
+      liveStatus.textContent = awarded
+        ? `Stage ${stage.number} complete! +10 coins earned. ${doneCount} of ${totalStages} stages complete.`
+        : `Stage ${stage.number} complete. ${doneCount} of ${totalStages} stages complete.`;
+    };
+
+    const renderSteps = (): void => {
+      // Update top step pip strip
+      progressStrip.replaceChildren();
+      const stripLabel = document.createElement('span');
+      stripLabel.className = 'ai-strip-label';
+      stripLabel.textContent =
+        revealedCount >= totalSteps
+          ? `All ${totalSteps} ${totalSteps === 1 ? 'step' : 'steps'} revealed`
+          : `Step ${revealedCount} of ${totalSteps}`;
+      progressStrip.append(stripLabel);
+
+      const pips = document.createElement('div');
+      pips.className = 'ai-step-pips';
+      pips.setAttribute('aria-hidden', 'true');
+      stage.steps.forEach((step, idx) => {
+        const pip = document.createElement('span');
+        pip.className = 'ai-step-pip';
+        if (idx < revealedCount) {
+          pip.classList.add('is-revealed', `ai-step-pip--${step.who}`);
+        }
+        pips.append(pip);
+      });
+      progressStrip.append(pips);
+
+      // Render revealed step cards
+      stepsDeck.replaceChildren();
+      for (let i = 0; i < revealedCount; i++) {
+        const step = stage.steps[i];
+        const isLatest = i === revealedCount - 1;
+        stepsDeck.append(this.createAiStepCard(step, isLatest));
+      }
+    };
+
+    const startAutoReveal = (): void => {
+      clearAutoTimers();
+      if (isEmptyStage || hasBranches || totalSteps === 0) return;
+
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) {
+        revealedCount = totalSteps;
+        renderSteps();
+        triggerComplete();
+        return;
+      }
+
+      revealedCount = 0;
+      renderSteps();
+
+      const firstDelayMs = 180;
+      const stepIntervalMs = 520;
+      for (let i = 0; i < totalSteps; i++) {
+        const timerId = window.setTimeout(() => {
+          revealedCount = i + 1;
+          const justRevealed = stage.steps[i];
+          this.audio.playPromptBlip();
+          renderSteps();
+          if (revealedCount >= totalSteps) {
+            triggerComplete();
+          } else {
+            liveStatus.textContent = `Step ${revealedCount} of ${totalSteps} (${justRevealed.who === 'ai' ? 'AI' : 'Me'}): ${justRevealed.text}`;
+          }
+        }, firstDelayMs + i * stepIntervalMs);
+        autoRevealTimers.push(timerId);
+      }
+    };
+
+    let firstBranchBtn: HTMLButtonElement | undefined;
+
+    if (hasBranches) {
+      let activeBranch: AiWorkflowBranch | null = null;
+      let lastBranchId: string | null = null;
+      const visitedBranches = new Set<string>();
+
+      const branchHost = document.createElement('div');
+      branchHost.className = 'ai-branch-host';
+
+      const renderBranchView = (): void => {
+        branchHost.replaceChildren();
+        body.scrollTop = 0;
+
+        if (!activeBranch) {
+          const chooser = document.createElement('div');
+          chooser.className = 'ai-branch-chooser';
+
+          const question = document.createElement('h3');
+          question.className = 'ai-branch-question';
+          question.textContent = stage.branchPrompt ?? 'Choose your user group';
+
+          const grid = document.createElement('div');
+          grid.className = 'ai-branch-grid';
+
+          let focusTarget: HTMLButtonElement | undefined;
+
+          branches.forEach((branch, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ai-branch-btn';
+            btn.setAttribute(
+              'aria-label',
+              `${branch.label} (${branch.steps.length} steps)`,
+            );
+
+            const iconWrap = document.createElement('span');
+            iconWrap.className = 'ai-branch-icon-wrap';
+            iconWrap.append(this.createAiBranchIcon(branch.id));
+
+            const title = document.createElement('span');
+            title.className = 'ai-branch-btn-title';
+            title.textContent = branch.label;
+
+            const meta = document.createElement('span');
+            meta.className = 'ai-branch-btn-meta';
+            meta.textContent = visitedBranches.has(branch.id)
+              ? `${branch.steps.length} steps · ✓ Viewed`
+              : `${branch.steps.length} steps · Open →`;
+
+            btn.append(iconWrap, title, meta);
+            btn.addEventListener('click', () => {
+              activeBranch = branch;
+              lastBranchId = branch.id;
+              visitedBranches.add(branch.id);
+              this.audio.playInteract();
+              renderBranchView();
+              triggerComplete();
+              liveStatus.textContent = `${branch.label} selected. Showing ${branch.steps.length} steps.`;
+            });
+
+            if (idx === 0) {
+              firstBranchBtn = btn;
+            }
+            if (lastBranchId === branch.id) {
+              focusTarget = btn;
+            }
+            grid.append(btn);
+          });
+
+          chooser.append(question, grid);
+          branchHost.append(chooser);
+
+          if (focusTarget) {
+            focusTarget.focus();
+          }
+        } else {
+          const branch = activeBranch;
+          const detail = document.createElement('div');
+          detail.className = 'ai-branch-detail';
+
+          const topBar = document.createElement('div');
+          topBar.className = 'ai-branch-topbar';
+
+          const backBtn = document.createElement('button');
+          backBtn.type = 'button';
+          backBtn.className = 'btn-secondary ai-branch-back-btn';
+          backBtn.textContent = '← Back';
+          backBtn.setAttribute('aria-label', 'Back to Choose your user group');
+          backBtn.addEventListener('click', () => {
+            activeBranch = null;
+            this.audio.playPromptBlip();
+            renderBranchView();
+            liveStatus.textContent = 'Returned to Choose your user group.';
+          });
+
+          const groupBadge = document.createElement('span');
+          groupBadge.className = 'ai-branch-active-label';
+          groupBadge.textContent = `${branch.label} · ${branch.steps.length} steps`;
+
+          topBar.append(backBtn, groupBadge);
+
+          const branchList = document.createElement('ol');
+          branchList.className = 'ai-steps-deck';
+          branchList.setAttribute('aria-label', `${branch.label} steps`);
+          branch.steps.forEach((step) => {
+            branchList.append(this.createAiStepCard(step, true));
+          });
+
+          detail.append(topBar, branchList);
+          branchHost.append(detail);
+          backBtn.focus();
+        }
+      };
+
+      renderBranchView();
+      stepsColumn.append(branchHost);
+    } else if (isEmptyStage) {
+      // Fallback for any stage with empty steps and no branches
+      stepsColumn.classList.add('ai-steps-column--empty');
+      triggerComplete();
+    } else {
+      stepsColumn.append(progressStrip, stepsDeck);
+      startAutoReveal();
+    }
+
+    // Optional Proof block ("Where I used this") — strictly hidden when proof is null
+    if (stage.proof) {
+      const proof = stage.proof;
+      const proofCard = document.createElement('div');
+      proofCard.className = 'ai-proof-card';
+
+      const proofLabel = document.createElement('span');
+      proofLabel.className = 'story-section-label';
+      proofLabel.textContent = 'Where I used this';
+
+      const proofRow = document.createElement('div');
+      proofRow.className = 'ai-proof-row';
+
+      const proofMeta = document.createElement('div');
+      proofMeta.className = 'ai-proof-meta';
+
+      const proofTitle = document.createElement('strong');
+      proofTitle.className = 'ai-proof-project';
+      proofTitle.textContent = proof.project;
+      proofMeta.append(proofTitle);
+
+      if (proof.note) {
+        const proofNote = document.createElement('p');
+        proofNote.className = 'ai-proof-note';
+        proofNote.textContent = proof.note;
+        proofMeta.append(proofNote);
+      }
+
+      proofRow.append(proofMeta);
+
+      if (proof.url) {
+        const proofBtn = document.createElement('button');
+        proofBtn.type = 'button';
+        proofBtn.className = 'btn-secondary ai-proof-btn';
+        proofBtn.textContent = 'Open project ↗';
+        proofBtn.addEventListener('click', () => {
+          this.audio.playInteract();
+          openUrlPip({
+            title: proof.project,
+            url: proof.url,
+            badge: 'PROJECT',
+          });
+        });
+        proofRow.append(proofBtn);
+      }
+
+      proofCard.append(proofLabel, proofRow);
+      stepsColumn.append(proofCard);
+    }
+
+    body.append(stepsColumn);
+
+    // Stage 5 Signature Moment: Interactive Pixel-Wireframe Design Studio
+    if (isDesignStage) {
+      body.append(this.buildAiDesignWorkbench(liveStatus));
+    }
+
+    footerProgress.append(dotsWrap, countLabel);
+    footer.append(footerProgress, footerActions);
+    renderFooter();
+
+    root.append(body, footer);
+
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'ArrowLeft') {
+        if (stageIndex > 0) {
+          event.preventDefault();
+          this.audio.playPromptBlip();
+          this.open({ kind: 'ai', stage: stages[stageIndex - 1] });
+        }
+        return;
+      }
+      if (event.key === 'ArrowRight') {
+        if (stageIndex >= 0 && stageIndex < totalStages - 1) {
+          event.preventDefault();
+          this.audio.playPromptBlip();
+          this.open({ kind: 'ai', stage: stages[stageIndex + 1] });
+        }
+        return;
+      }
+    };
+
+    const initialFocus = hasBranches ? firstBranchBtn : undefined;
+
+    return { element: root, onKey, onCleanup: clearAutoTimers, initialFocus };
+  }
+
+  /**
+   * Stage 5 ("Design exploration") Signature Interactive Moment:
+   * Generic pixel-wireframe "My first concept" + 3 toggleable "AI directions" + "Combine" merge view.
+   */
+  private buildAiDesignWorkbench(liveStatus: HTMLElement): HTMLElement {
+    type DirectionId = 'grid' | 'rail' | 'dock';
+
+    interface DirectionDef {
+      readonly id: DirectionId;
+      readonly label: string;
+      readonly partName: string;
+    }
+
+    const directions: readonly DirectionDef[] = [
+      { id: 'grid', label: 'AI Direction A', partName: 'Card grid' },
+      { id: 'rail', label: 'AI Direction B', partName: 'Side rail' },
+      { id: 'dock', label: 'AI Direction C', partName: 'Action dock' },
+    ];
+
+    const selected = new Set<DirectionId>();
+    let combinedParts: DirectionId[] | null = null;
+
+    const lab = document.createElement('section');
+    lab.className = 'ai-design-lab';
+    lab.setAttribute('aria-label', 'Design exploration interactive studio');
+
+    const labHeader = document.createElement('div');
+    labHeader.className = 'ai-design-lab-head';
+
+    const labTag = document.createElement('span');
+    labTag.className = 'story-section-label';
+    labTag.textContent = 'Interactive Studio';
+
+    const labTitle = document.createElement('h3');
+    labTitle.className = 'ai-design-lab-title';
+    labTitle.textContent = 'Make, compare, combine';
+
+    const labSub = document.createElement('p');
+    labSub.className = 'ai-design-lab-sub';
+    labSub.textContent =
+      'Start from my first concept, toggle the strongest parts from the AI directions, then press Combine.';
+
+    labHeader.append(labTag, labTitle, labSub);
+
+    // 1. My first concept (base foundation)
+    const conceptCard = document.createElement('div');
+    conceptCard.className = 'ai-wire-concept';
+
+    const conceptTop = document.createElement('div');
+    conceptTop.className = 'ai-wire-card-head';
+    const conceptBadge = document.createElement('span');
+    conceptBadge.className = 'ai-actor-pill ai-actor-pill--me';
+    conceptBadge.append(this.createAiActorIcon('me'), document.createTextNode('ME'));
+    const conceptLabel = document.createElement('strong');
+    conceptLabel.className = 'ai-wire-label';
+    conceptLabel.textContent = 'My first concept';
+    conceptTop.append(conceptBadge, conceptLabel);
+
+    const conceptBody = document.createElement('div');
+    conceptBody.className = 'ai-wire-concept-row';
+    conceptBody.append(this.createPixelWireframeSvg('concept'));
+
+    const conceptCaption = document.createElement('p');
+    conceptCaption.className = 'ai-wire-caption';
+    conceptCaption.textContent =
+      'Unfiltered starting layout: clean header, focused hero, and single primary call to action.';
+    conceptBody.append(conceptCaption);
+    conceptCard.append(conceptTop, conceptBody);
+
+    // 2. Three toggleable AI directions
+    const dirHeadingRow = document.createElement('div');
+    dirHeadingRow.className = 'ai-dir-head-row';
+
+    const dirLabel = document.createElement('span');
+    dirLabel.className = 'ai-dir-section-title';
+    dirLabel.textContent = 'AI directions (toggle parts to keep)';
+
+    const pickedCountEl = document.createElement('span');
+    pickedCountEl.className = 'ai-picked-count';
+    pickedCountEl.textContent = '0 of 3 picked';
+
+    dirHeadingRow.append(dirLabel, pickedCountEl);
+
+    const dirGrid = document.createElement('div');
+    dirGrid.className = 'ai-dir-grid';
+
+    // 3. Action bar & combined output
+    const actionBar = document.createElement('div');
+    actionBar.className = 'ai-combine-bar';
+
+    const combineBtn = document.createElement('button');
+    combineBtn.type = 'button';
+    combineBtn.className = 'btn-primary ai-combine-btn';
+    combineBtn.textContent = 'Combine into my iteration';
+
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'btn-secondary ai-reset-btn';
+    resetBtn.textContent = 'Reset';
+
+    const combineHint = document.createElement('p');
+    combineHint.className = 'ai-combine-hint';
+
+    actionBar.append(combineBtn, resetBtn);
+
+    const resultSlot = document.createElement('div');
+    resultSlot.className = 'ai-combined-slot';
+    resultSlot.hidden = true;
+
+    const dirButtons = new Map<DirectionId, HTMLButtonElement>();
+
+    const syncWorkbench = (): void => {
+      pickedCountEl.textContent = `${selected.size} of ${directions.length} picked`;
+      combineBtn.disabled = selected.size === 0;
+      combineHint.textContent =
+        selected.size === 0
+          ? 'Pick at least one AI direction above, then press Combine.'
+          : '';
+      combineHint.hidden = selected.size > 0;
+
+      for (const dir of directions) {
+        const btn = dirButtons.get(dir.id);
+        if (!btn) continue;
+        const isOn = selected.has(dir.id);
+        btn.classList.toggle('is-picked', isOn);
+        btn.setAttribute('aria-pressed', String(isOn));
+        const chip = btn.querySelector<HTMLElement>('.ai-dir-check');
+        if (chip) {
+          chip.textContent = isOn ? '✓ Picked' : '+ Pick part';
+        }
+      }
+
+      if (combinedParts && combinedParts.length > 0) {
+        resultSlot.hidden = false;
+        resultSlot.replaceChildren();
+
+        const mergedCard = document.createElement('div');
+        mergedCard.className = 'ai-merged-card is-entering';
+
+        const mergedHead = document.createElement('div');
+        mergedHead.className = 'ai-wire-card-head';
+
+        const meBadge = document.createElement('span');
+        meBadge.className = 'ai-actor-pill ai-actor-pill--me';
+        meBadge.append(this.createAiActorIcon('me'), document.createTextNode('ME'));
+
+        const mergedTitle = document.createElement('strong');
+        mergedTitle.className = 'ai-wire-label';
+        mergedTitle.textContent = 'My combined iteration';
+
+        const mergedStamp = document.createElement('span');
+        mergedStamp.className = 'ai-merged-stamp';
+        mergedStamp.textContent = 'MERGED';
+
+        mergedHead.append(meBadge, mergedTitle, mergedStamp);
+
+        const mergedRow = document.createElement('div');
+        mergedRow.className = 'ai-merged-row';
+        mergedRow.append(this.createPixelWireframeSvg('combined', combinedParts));
+
+        const summary = document.createElement('div');
+        summary.className = 'ai-merged-summary';
+
+        const summaryTitle = document.createElement('p');
+        summaryTitle.className = 'ai-merged-parts-title';
+        summaryTitle.textContent = 'Combined from:';
+
+        const chipsList = document.createElement('ul');
+        chipsList.className = 'ai-merged-chips';
+
+        const baseLi = document.createElement('li');
+        baseLi.className = 'ai-merged-chip ai-merged-chip--me';
+        baseLi.textContent = 'My first concept';
+        chipsList.append(baseLi);
+
+        for (const id of combinedParts) {
+          const def = directions.find((d) => d.id === id);
+          if (!def) continue;
+          const li = document.createElement('li');
+          li.className = 'ai-merged-chip ai-merged-chip--ai';
+          li.textContent = `+ ${def.partName}`;
+          chipsList.append(li);
+        }
+
+        summary.append(summaryTitle, chipsList);
+        mergedRow.append(summary);
+        mergedCard.append(mergedHead, mergedRow);
+        resultSlot.append(mergedCard);
+      } else {
+        resultSlot.hidden = true;
+        resultSlot.replaceChildren();
+      }
+    };
+
+    for (const dir of directions) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ai-dir-card';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute(
+        'aria-label',
+        `${dir.label}: toggle ${dir.partName}`,
+      );
+
+      const top = document.createElement('div');
+      top.className = 'ai-dir-card-top';
+      const badge = document.createElement('span');
+      badge.className = 'ai-actor-pill ai-actor-pill--ai ai-actor-pill--sm';
+      badge.append(this.createAiActorIcon('ai'), document.createTextNode('AI'));
+      const check = document.createElement('span');
+      check.className = 'ai-dir-check';
+      check.textContent = '+ Pick part';
+      top.append(badge, check);
+
+      const svg = this.createPixelWireframeSvg(dir.id);
+
+      const name = document.createElement('span');
+      name.className = 'ai-dir-name';
+      name.textContent = dir.label;
+
+      const part = document.createElement('span');
+      part.className = 'ai-dir-part';
+      part.textContent = dir.partName;
+
+      btn.append(top, svg, name, part);
+      btn.addEventListener('click', () => {
+        if (selected.has(dir.id)) {
+          selected.delete(dir.id);
+        } else {
+          selected.add(dir.id);
+        }
+        this.audio.playPromptBlip();
+        syncWorkbench();
+        liveStatus.textContent = `${dir.partName} ${selected.has(dir.id) ? 'selected' : 'deselected'}. ${selected.size} of ${directions.length} parts picked.`;
+      });
+
+      dirButtons.set(dir.id, btn);
+      dirGrid.append(btn);
+    }
+
+    combineBtn.addEventListener('click', () => {
+      if (selected.size === 0) return;
+      combinedParts = directions
+        .map((d) => d.id)
+        .filter((id) => selected.has(id));
+      this.audio.playInteract();
+      syncWorkbench();
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      resultSlot.scrollIntoView({
+        behavior: reduced ? 'auto' : 'smooth',
+        block: 'nearest',
+      });
+      const labels = combinedParts
+        .map((id) => directions.find((d) => d.id === id)?.partName ?? id)
+        .join(', ');
+      liveStatus.textContent = `Combined my first concept with ${labels} into one iteration.`;
+    });
+
+    resetBtn.addEventListener('click', () => {
+      selected.clear();
+      combinedParts = null;
+      this.audio.playPromptBlip();
+      syncWorkbench();
+      liveStatus.textContent = 'Design studio reset.';
+    });
+
+    syncWorkbench();
+    lab.append(
+      labHeader,
+      conceptCard,
+      dirHeadingRow,
+      dirGrid,
+      actionBar,
+      combineHint,
+      resultSlot,
+    );
+    return lab;
+  }
+
+  /** Generic Art-Bible pixel-wireframe illustrations for Stage 5 (no real client screens). */
+  private createPixelWireframeSvg(
+    variant: 'concept' | 'grid' | 'rail' | 'dock' | 'combined',
+    parts: readonly ('grid' | 'rail' | 'dock')[] = [],
+  ): SVGSVGElement {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 64 44');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add('ai-wire-svg');
+
+    const rect = (x: number, y: number, w: number, h: number, fill: string): void => {
+      const el = document.createElementNS(ns, 'rect');
+      el.setAttribute('x', String(x));
+      el.setAttribute('y', String(y));
+      el.setAttribute('width', String(w));
+      el.setAttribute('height', String(h));
+      el.setAttribute('fill', fill);
+      svg.append(el);
+    };
+
+    // Screen frame
+    rect(0, 0, 64, 44, PALETTE.INK);
+    rect(2, 2, 60, 40, PALETTE.WARM_CREAM);
+    // Top window chrome bar
+    rect(2, 2, 60, 6, PALETTE.LIGHT_STONE);
+    rect(2, 8, 60, 1, PALETTE.INK);
+    rect(4, 4, 2, 2, PALETTE.CORAL);
+    rect(8, 4, 2, 2, PALETTE.HAIR_YELLOW);
+    rect(12, 4, 2, 2, PALETTE.MINT);
+
+    if (variant === 'concept') {
+      // Minimal unfiltered starting wireframe: headline + single focus block + CTA
+      rect(8, 12, 28, 3, PALETTE.INK);
+      rect(8, 17, 48, 11, PALETTE.WHITE);
+      rect(8, 17, 48, 1, PALETTE.SAGE);
+      rect(8, 28, 48, 1, PALETTE.SAGE);
+      rect(11, 20, 22, 2, PALETTE.LUSH_GREEN);
+      rect(11, 24, 34, 2, PALETTE.MID_STONE);
+      rect(8, 32, 18, 6, PALETTE.LUSH_GREEN);
+      rect(11, 34, 12, 2, PALETTE.WHITE);
+    } else if (variant === 'grid') {
+      // AI Direction A: 2x2 modular card grid
+      rect(6, 11, 24, 12, PALETTE.INDIGO_LIGHT);
+      rect(6, 11, 24, 2, PALETTE.INDIGO);
+      rect(9, 16, 14, 2, PALETTE.INK);
+      rect(34, 11, 24, 12, PALETTE.INDIGO_LIGHT);
+      rect(34, 11, 24, 2, PALETTE.INDIGO);
+      rect(37, 16, 14, 2, PALETTE.INK);
+      rect(6, 26, 24, 12, PALETTE.INDIGO_LIGHT);
+      rect(6, 26, 24, 2, PALETTE.INDIGO);
+      rect(9, 31, 14, 2, PALETTE.INK);
+      rect(34, 26, 24, 12, PALETTE.INDIGO_LIGHT);
+      rect(34, 26, 24, 2, PALETTE.INDIGO);
+      rect(37, 31, 14, 2, PALETTE.INK);
+    } else if (variant === 'rail') {
+      // AI Direction B: Sticky left side rail + detail pane
+      rect(2, 9, 15, 33, PALETTE.INDIGO_LIGHT);
+      rect(17, 9, 1, 33, PALETTE.INDIGO);
+      rect(5, 13, 9, 2, PALETTE.INDIGO);
+      rect(5, 18, 9, 2, PALETTE.INK);
+      rect(5, 23, 9, 2, PALETTE.INK);
+      rect(5, 28, 7, 2, PALETTE.MID_STONE);
+      rect(22, 13, 34, 4, PALETTE.INK);
+      rect(22, 20, 34, 14, PALETTE.WHITE);
+      rect(25, 23, 24, 2, PALETTE.MID_STONE);
+      rect(25, 27, 18, 2, PALETTE.MID_STONE);
+    } else if (variant === 'dock') {
+      // AI Direction C: Content frame + sticky bottom action dock
+      rect(8, 12, 48, 16, PALETTE.WHITE);
+      rect(12, 16, 28, 3, PALETTE.INK);
+      rect(12, 22, 36, 2, PALETTE.MID_STONE);
+      // Sticky bottom action pill dock
+      rect(8, 32, 48, 8, PALETTE.INDIGO);
+      rect(11, 34, 10, 4, PALETTE.WHITE);
+      rect(24, 34, 10, 4, PALETTE.INDIGO_LIGHT);
+      rect(37, 34, 16, 4, PALETTE.MINT_LIGHT);
+    } else {
+      // Combined iteration: dynamically layers chosen parts onto My First Concept
+      const hasRail = parts.includes('rail');
+      const hasGrid = parts.includes('grid');
+      const hasDock = parts.includes('dock');
+
+      const contentLeft = hasRail ? 18 : 6;
+      const contentW = hasRail ? 42 : 52;
+      const contentBottom = hasDock ? 31 : 39;
+
+      // Side rail layer (if picked)
+      if (hasRail) {
+        rect(2, 9, 13, 33, PALETTE.INDIGO_LIGHT);
+        rect(15, 9, 1, 33, PALETTE.INDIGO);
+        rect(4, 12, 9, 2, PALETTE.INDIGO);
+        rect(4, 17, 9, 2, PALETTE.INK);
+        rect(4, 22, 7, 2, PALETTE.INK);
+      }
+
+      // Concept header foundation (always present from My First Concept)
+      rect(contentLeft, 11, Math.min(26, contentW - 4), 3, PALETTE.INK);
+      rect(contentLeft, 15, contentW, 1, PALETTE.LUSH_GREEN);
+
+      // Middle content: modular card grid (if picked) OR focused concept block
+      if (hasGrid) {
+        const halfW = Math.floor((contentW - 4) / 2);
+        const cardH = hasDock ? 6 : 9;
+        rect(contentLeft, 18, halfW, cardH, PALETTE.INDIGO_LIGHT);
+        rect(contentLeft, 18, halfW, 2, PALETTE.INDIGO);
+        rect(contentLeft + halfW + 4, 18, halfW, cardH, PALETTE.INDIGO_LIGHT);
+        rect(contentLeft + halfW + 4, 18, halfW, 2, PALETTE.INDIGO);
+        if (!hasDock) {
+          rect(contentLeft, 29, halfW, cardH, PALETTE.WHITE);
+          rect(contentLeft, 29, halfW, 2, PALETTE.LUSH_GREEN);
+          rect(contentLeft + halfW + 4, 29, halfW, cardH, PALETTE.WHITE);
+          rect(contentLeft + halfW + 4, 29, halfW, 2, PALETTE.LUSH_GREEN);
+        } else {
+          rect(contentLeft, 26, contentW, 3, PALETTE.WHITE);
+        }
+      } else {
+        const boxH = Math.max(8, contentBottom - 20);
+        rect(contentLeft, 18, contentW, boxH, PALETTE.WHITE);
+        rect(contentLeft + 3, 21, Math.floor(contentW * 0.65), 2, PALETTE.LUSH_GREEN);
+        if (boxH >= 12) {
+          rect(contentLeft + 3, 25, Math.floor(contentW * 0.45), 2, PALETTE.MID_STONE);
+        }
+      }
+
+      // Bottom action dock (if picked) OR concept primary CTA
+      if (hasDock) {
+        rect(contentLeft, 33, contentW, 7, PALETTE.INDIGO);
+        rect(contentLeft + 3, 35, 10, 3, PALETTE.WHITE);
+        rect(contentLeft + contentW - 15, 35, 12, 3, PALETTE.MINT_LIGHT);
+      } else if (!hasGrid) {
+        rect(contentLeft, 33, 18, 5, PALETTE.LUSH_GREEN);
+        rect(contentLeft + 3, 35, 12, 1, PALETTE.WHITE);
+      }
+    }
+
+    return svg;
+  }
+
+  private renderAiFinalePanel(): HTMLElement {
+    const root = document.createElement('div');
+    root.className = 'ai-stage-shell ai-finale-shell';
+
+    const header = document.createElement('div');
+    header.className = 'ai-stage-header';
+
+    const headerMain = document.createElement('div');
+    headerMain.className = 'ai-stage-header-main';
+
+    const tag = document.createElement('span');
+    tag.className = 'panel-tag ai-stage-tag';
+    tag.textContent = 'HOW I USE AI · 6 / 6 COMPLETE';
+
+    const titleEl = document.createElement('h2');
+    titleEl.id = 'panel-title';
+    titleEl.className = 'ai-finale-headline';
+    titleEl.textContent = CONTENT.aiWorkflow.headline;
+
+    headerMain.append(tag, titleEl);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'panel-close';
+    closeBtn.setAttribute('aria-label', 'Close panel');
+    closeBtn.textContent = '✕';
+    closeBtn.addEventListener('click', () => this.close());
+
+    header.append(headerMain, closeBtn);
+    root.append(header);
+
+    const body = document.createElement('div');
+    body.className = 'ai-finale-body';
+
+    // Lit pixel monitor centerpiece
+    const heroCard = document.createElement('div');
+    heroCard.className = 'ai-finale-hero';
+
+    if (this.assets.has('ai.monitor.lit.0')) {
+      const monitorWrap = document.createElement('div');
+      monitorWrap.className = 'ai-finale-monitor-wrap';
+      const monitorImg = document.createElement('img');
+      monitorImg.src = this.assets.getDataUrlForSprite('ai.monitor.lit.0');
+      monitorImg.alt = 'Lit workshop main monitor';
+      monitorImg.width = 132;
+      monitorImg.height = 72;
+      monitorImg.className = 'ai-finale-monitor-img';
+      monitorWrap.append(monitorImg);
+      heroCard.append(monitorWrap);
+    }
+
+    // Legend summary row (ME vs AI verbatim)
+    const legendRow = document.createElement('div');
+    legendRow.className = 'ai-finale-legend';
+
+    const meBox = document.createElement('div');
+    meBox.className = 'ai-legend-card ai-legend-card--me';
+    const mePill = document.createElement('span');
+    mePill.className = 'ai-actor-pill ai-actor-pill--me';
+    mePill.append(this.createAiActorIcon('me'), document.createTextNode('ME'));
+    const meDesc = document.createElement('p');
+    meDesc.className = 'ai-legend-desc';
+    meDesc.textContent = CONTENT.aiWorkflow.legend.me;
+    meBox.append(mePill, meDesc);
+
+    const aiBox = document.createElement('div');
+    aiBox.className = 'ai-legend-card ai-legend-card--ai';
+    const aiPill = document.createElement('span');
+    aiPill.className = 'ai-actor-pill ai-actor-pill--ai';
+    aiPill.append(this.createAiActorIcon('ai'), document.createTextNode('AI'));
+    const aiDesc = document.createElement('p');
+    aiDesc.className = 'ai-legend-desc';
+    aiDesc.textContent = CONTENT.aiWorkflow.legend.ai;
+    aiBox.append(aiPill, aiDesc);
+
+    legendRow.append(meBox, aiBox);
+    heroCard.append(legendRow);
+
+    // 6-stage evolved brief journey strip
+    const trail = document.createElement('ol');
+    trail.className = 'ai-finale-trail';
+    CONTENT.aiWorkflow.stages.forEach((st, idx) => {
+      const li = document.createElement('li');
+      li.className = 'ai-finale-trail-item';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ai-finale-trail-btn';
+      btn.setAttribute('aria-label', `Revisit Stage ${st.number}: ${st.name}`);
+
+      const spriteKey = `ai.brief.${Math.min(5, idx)}`;
+      if (this.assets.has(spriteKey)) {
+        const img = document.createElement('img');
+        img.src = this.assets.getDataUrlForSprite(spriteKey);
+        img.alt = '';
+        img.width = 28;
+        img.height = 28;
+        img.className = 'ai-finale-brief-img';
+        btn.append(img);
+      }
+
+      const num = document.createElement('span');
+      num.className = 'ai-finale-trail-num';
+      num.textContent = `0${st.number}`;
+
+      const name = document.createElement('span');
+      name.className = 'ai-finale-trail-name';
+      name.textContent = st.name;
+
+      btn.append(num, name);
+      btn.addEventListener('click', () => {
+        this.audio.playPromptBlip();
+        this.open({ kind: 'ai', stage: st });
+      });
+
+      li.append(btn);
+      trail.append(li);
+    });
+
+    // Primary CTA row: Next: My Work & Contact
+    const ctaRow = document.createElement('div');
+    ctaRow.className = 'ai-finale-ctas';
+
+    if (this.hostHooks.onGoToWork) {
+      const workBtn = document.createElement('button');
+      workBtn.type = 'button';
+      workBtn.className = 'btn-primary ai-finale-btn';
+      workBtn.textContent = 'Next: My Work →';
+      workBtn.addEventListener('click', () => {
+        this.audio.playInteract();
+        this.hostHooks.onGoToWork?.();
+      });
+      ctaRow.append(workBtn);
+    }
+
+    const contactSection = CONTENT.about.roomSections.find(
+      (s) => s.contentKind === 'contact',
+    );
+    if (contactSection) {
+      const contactBtn = document.createElement('button');
+      contactBtn.type = 'button';
+      contactBtn.className = 'btn-secondary ai-finale-btn';
+      contactBtn.textContent = 'Contact';
+      contactBtn.addEventListener('click', () => {
+        this.audio.playInteract();
+        this.open({ kind: 'about', section: contactSection });
+      });
+      ctaRow.append(contactBtn);
+    }
+
+    body.append(heroCard, trail, ctaRow);
+
+    const footer = document.createElement('div');
+    footer.className = 'story-footer ai-stage-footer';
+
+    const footerLeft = document.createElement('span');
+    footerLeft.className = 'ai-footer-count';
+    footerLeft.textContent = `Stages ${this.companions.getCompletedAiStagesCount()}/${CONTENT.aiWorkflow.stages.length}`;
+
+    const escHint = document.createElement('span');
+    escHint.className = 'story-esc-hint';
+    escHint.innerHTML = '<kbd>Esc</kbd> to return to room';
+
+    footer.append(footerLeft, escHint);
+    root.append(body, footer);
     return root;
   }
 
@@ -3065,27 +4389,6 @@ export class PanelManager {
     }
 
     block.append(h3, p);
-    return block;
-  }
-
-  private createTagBlock(headingText: string, tags: readonly string[]): HTMLElement {
-    const block = document.createElement('div');
-    block.className = 'panel-block';
-
-    const h3 = document.createElement('h3');
-    h3.className = 'panel-section-heading';
-    h3.textContent = headingText;
-
-    const ul = document.createElement('ul');
-    ul.className = 'panel-tags';
-    for (const tag of tags) {
-      const li = document.createElement('li');
-      li.textContent = tag;
-      if (tag.includes('TODO:')) li.classList.add('is-todo');
-      ul.append(li);
-    }
-
-    block.append(h3, ul);
     return block;
   }
 

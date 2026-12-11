@@ -10,6 +10,7 @@ import { Direction, GAME, HairVariant, PLAYER, VILLAGE } from '../constants';
 import { MOUNT_CATALOG, PET_CATALOG } from '../systems/companions';
 import { AssetLoader, SpriteSheetSlice } from './assetLoader';
 
+import aiWorkshopUrl from './sprites/ai_workshop.png';
 import ambientCreaturesUrl from './sprites/ambient_creatures.png';
 import charBeanieUrl from './sprites/char_beanie.png';
 import charBlondeUrl from './sprites/char_blonde.png';
@@ -288,6 +289,34 @@ function createInteriorSheetLoads(assets: AssetLoader): Promise<void>[] {
       },
     }),
     assets.loadSpriteSheet(interiorPropsUrl, INTERIOR_PROP_SLICES),
+    assets.loadSpriteSheet(aiWorkshopUrl, [
+      // 6 distinct 2-frame AI workflow station props (28x22)
+      { key: 'ai.station.problem.0', sx: 0, sy: 0, sw: 28, sh: 22 },
+      { key: 'ai.station.problem.1', sx: 0, sy: 22, sw: 28, sh: 22 },
+      { key: 'ai.station.secondary.0', sx: 28, sy: 0, sw: 28, sh: 22 },
+      { key: 'ai.station.secondary.1', sx: 28, sy: 22, sw: 28, sh: 22 },
+      { key: 'ai.station.primary.0', sx: 56, sy: 0, sw: 28, sh: 22 },
+      { key: 'ai.station.primary.1', sx: 56, sy: 22, sw: 28, sh: 22 },
+      { key: 'ai.station.validation.0', sx: 84, sy: 0, sw: 28, sh: 22 },
+      { key: 'ai.station.validation.1', sx: 84, sy: 22, sw: 28, sh: 22 },
+      { key: 'ai.station.design.0', sx: 112, sy: 0, sw: 28, sh: 22 },
+      { key: 'ai.station.design.1', sx: 112, sy: 22, sw: 28, sh: 22 },
+      { key: 'ai.station.usability.0', sx: 140, sy: 0, sw: 28, sh: 22 },
+      { key: 'ai.station.usability.1', sx: 140, sy: 22, sw: 28, sh: 22 },
+      // 6 evolving floating brief sprites (14x14)
+      { key: 'ai.brief.0', sx: 0, sy: 44, sw: 14, sh: 14 },
+      { key: 'ai.brief.1', sx: 14, sy: 44, sw: 14, sh: 14 },
+      { key: 'ai.brief.2', sx: 28, sy: 44, sw: 14, sh: 14 },
+      { key: 'ai.brief.3', sx: 42, sy: 44, sw: 14, sh: 14 },
+      { key: 'ai.brief.4', sx: 56, sy: 44, sw: 14, sh: 14 },
+      { key: 'ai.brief.5', sx: 70, sy: 44, sw: 14, sh: 14 },
+      // Entrance "How to read this room" legend sign (20x20)
+      { key: 'ai.legend.sign', sx: 84, sy: 44, sw: 20, sh: 20 },
+      // North-wall Main Finale Monitor (44x24)
+      { key: 'ai.monitor.idle', sx: 0, sy: 66, sw: 44, sh: 24 },
+      { key: 'ai.monitor.lit.0', sx: 44, sy: 66, sw: 44, sh: 24 },
+      { key: 'ai.monitor.lit.1', sx: 88, sy: 66, sw: 44, sh: 24 },
+    ]),
     assets.loadSpriteSheet(uiIconsUrl, [
       { key: 'ui.icon.sound_on', sx: 0, sy: 0, sw: 16, sh: 16 },
       { key: 'ui.icon.sound_off', sx: 16, sy: 0, sw: 16, sh: 16 },

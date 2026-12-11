@@ -43,6 +43,15 @@ interface RoomPropPlacement {
   readonly thumb?: number;
   readonly petId?: PetId;
   readonly mountId?: MountId;
+  readonly aiStageId?: string;
+  readonly aiAnimPrefix?: string;
+  readonly numberBadge?: string;
+}
+
+interface AiStationCoord {
+  readonly stageId: string;
+  readonly cx: number;
+  readonly cy: number;
 }
 
 interface DecorPlacement {
@@ -86,6 +95,12 @@ export class InteriorScene implements Scene {
   private exitTriggered = false;
   private canTriggerMatExit = false;
   private elapsed = 0;
+
+  /** AI Workshop S-curve station coordinates & floating brief follower state. */
+  private readonly aiStations: AiStationCoord[] = [];
+  private aiBriefX = 0;
+  private aiBriefY = 0;
+  private aiFinaleInteractable: Interactable | null = null;
 
   constructor(ctx: SceneContext, id: HouseSceneId) {
     this.ctx = ctx;
@@ -196,10 +211,8 @@ export class InteriorScene implements Scene {
         standing('interior.bench', cx - 16, 88, 32, 16, true);
       }
     } else if (this.id === 'ai') {
-      this.wallDecor.push({ key: 'interior.pegboard', x: Math.round(this.roomWidth * 0.2) - 16, y: 6, w: 32, h: 16 });
-      this.wallDecor.push({ key: 'interior.pegboard', x: Math.round(this.roomWidth * 0.8) - 16, y: 6, w: 32, h: 16 });
-      standing('interior.crate', minX + 2, maxY - 20, 20, 18, true);
-      standing('interior.crate', maxX - 22, maxY - 20, 20, 18, true);
+      this.wallDecor.push({ key: 'interior.pegboard', x: 34, y: 15, w: 32, h: 16 });
+      this.wallDecor.push({ key: 'interior.pegboard', x: 254, y: 15, w: 32, h: 16 });
     }
   }
 
@@ -221,6 +234,10 @@ export class InteriorScene implements Scene {
     // Sync following pet inside the room
     this.petFollower.setPetId(this.ctx.companions.getEquippedPet());
     this.petFollower.resetNear(center.x, this.player.getSortY());
+
+    // Position floating brief right behind the player on entering the AI Workshop
+    this.aiBriefX = center.x + 14;
+    this.aiBriefY = this.player.getSortY() + 2;
   }
 
   public onExit(): void {
@@ -237,11 +254,52 @@ export class InteriorScene implements Scene {
   }
 
   public handleCanvasClick(logicalX: number, logicalY: number): void {
-    if (!this.activeInteractable) return;
     const cam = this.camera.getRenderOffset();
-    if (this.activeInteractable.isPromptHit(logicalX + cam.x, logicalY + cam.y)) {
+    const worldX = logicalX + cam.x;
+    const worldY = logicalY + cam.y;
+
+    if (
+      this.activeInteractable &&
+      this.activeInteractable.isPromptHit(worldX, worldY)
+    ) {
       this.ctx.audio.playInteract();
       this.activeInteractable.onInteract();
+      return;
+    }
+
+    // In the AI Workshop, allow direct tap/click on stations, legend sign, or lit monitor
+    if (this.id === 'ai') {
+      const isLit =
+        this.ctx.companions.getCompletedAiStagesCount() >=
+        CONTENT.aiWorkflow.stages.length;
+      if (
+        isLit &&
+        this.aiFinaleInteractable &&
+        worldX >= 134 &&
+        worldX <= 186 &&
+        worldY >= 12 &&
+        worldY <= 42
+      ) {
+        this.ctx.audio.playInteract();
+        this.aiFinaleInteractable.onInteract();
+        return;
+      }
+
+      for (const prop of this.props) {
+        if (
+          worldX >= prop.x - 4 &&
+          worldX <= prop.x + prop.width + 4 &&
+          worldY >= prop.y - 4 &&
+          worldY <= prop.y + prop.height + 12
+        ) {
+          const target = this.interactables.find((i) => i.id === prop.id);
+          if (target) {
+            this.ctx.audio.playInteract();
+            target.onInteract();
+            return;
+          }
+        }
+      }
     }
   }
 
@@ -274,6 +332,30 @@ export class InteriorScene implements Scene {
       this.bounds,
     );
 
+    // Update floating brief item trailing behind the player in the AI Workshop
+    if (this.id === 'ai') {
+      let offX = 14;
+      let offY = 2;
+      if (this.player.facing === 'right') {
+        offX = -15;
+        offY = -2;
+      } else if (this.player.facing === 'left') {
+        offX = 15;
+        offY = -2;
+      } else if (this.player.facing === 'down') {
+        offX = 12;
+        offY = -12;
+      } else {
+        offX = 12;
+        offY = 6;
+      }
+      const targetX = Math.max(this.bounds.minX + 8, Math.min(this.bounds.maxX - 8, center.x + offX));
+      const targetY = Math.max(this.bounds.minY + 10, Math.min(this.bounds.maxY - 6, this.player.getSortY() + offY));
+      const followRate = Math.min(1, dt * 6.5);
+      this.aiBriefX += (targetX - this.aiBriefX) * followRate;
+      this.aiBriefY += (targetY - this.aiBriefY) * followRate;
+    }
+
     const onMat = rectsOverlap(this.player.getHitbox(), this.doorMatRect);
     if (!onMat) {
       this.canTriggerMatExit = true;
@@ -289,9 +371,18 @@ export class InteriorScene implements Scene {
     }
 
     const prevInteractable = this.activeInteractable;
+    const isAiFinaleReady =
+      this.id === 'ai' &&
+      this.aiFinaleInteractable !== null &&
+      this.ctx.companions.getCompletedAiStagesCount() >=
+      CONTENT.aiWorkflow.stages.length;
+    const activeRoomInteractables = isAiFinaleReady && this.aiFinaleInteractable
+      ? [...this.interactables, this.aiFinaleInteractable]
+      : this.interactables;
+
     // Prioritize room props/frames/stalls first; fall back to petting your dog
     this.activeInteractable = findActiveInteractable(
-      this.interactables,
+      activeRoomInteractables,
       center.x,
       center.y,
     );
@@ -307,6 +398,12 @@ export class InteriorScene implements Scene {
     }
     for (const item of this.interactables) {
       item.update(dt, item === this.activeInteractable);
+    }
+    if (this.aiFinaleInteractable) {
+      this.aiFinaleInteractable.update(
+        dt,
+        isAiFinaleReady && this.aiFinaleInteractable === this.activeInteractable,
+      );
     }
     this.petInteractable.update(dt, hasPet && this.petInteractable === this.activeInteractable);
 
@@ -364,6 +461,10 @@ export class InteriorScene implements Scene {
     for (const d of this.wallDecor) {
       this.ctx.assets.draw(ctx, d.key, d.x, d.y);
     }
+    if (this.id === 'ai') {
+      this.renderAiNorthMonitor(ctx);
+      this.drawAiPath(ctx);
+    }
     for (const d of this.floorDecor) {
       this.ctx.assets.draw(ctx, d.key, d.x, d.y);
     }
@@ -410,12 +511,12 @@ export class InteriorScene implements Scene {
     const drawList: DrawItem[] = [
       ...(!this.ctx.isPanelOpen()
         ? [
-            {
-              sortY: this.player.getSortY(),
-              draw: () =>
-                this.player.render(ctx, this.ctx.assets, this.ctx.getHairVariant()),
-            },
-          ]
+          {
+            sortY: this.player.getSortY(),
+            draw: () =>
+              this.player.render(ctx, this.ctx.assets, this.ctx.getHairVariant()),
+          },
+        ]
         : []),
       ...floorProps.map((prop) => ({
         sortY: prop.y + prop.height,
@@ -440,6 +541,35 @@ export class InteriorScene implements Scene {
       });
     }
 
+    if (
+      this.id === 'ai' &&
+      !this.ctx.isPanelOpen() &&
+      this.ctx.companions.isAiStageCompleted('problem')
+    ) {
+      const reduced = prefersReducedMotion();
+      const completedCount = this.ctx.companions.getCompletedAiStagesCount();
+      const briefTier = Math.max(0, Math.min(5, completedCount - 1));
+      const bobY = reduced ? 0 : Math.round(Math.sin(this.elapsed * 3.4) * 1.5);
+      const bx = Math.round(this.aiBriefX - 7);
+      const by = Math.round(this.aiBriefY - 12 + bobY);
+      const shadowY = Math.round(this.aiBriefY + 1);
+      drawList.push({
+        sortY: this.aiBriefY,
+        draw: () => {
+          // Soft ground shadow under floating brief
+          ctx.fillStyle = PALETTE.INK;
+          ctx.globalAlpha = 0.28;
+          ctx.fillRect(bx + 3, shadowY, 8, 2);
+          ctx.globalAlpha = 1;
+          this.ctx.assets.draw(ctx, `ai.brief.${briefTier}`, bx, by);
+          if (!reduced && completedCount >= CONTENT.aiWorkflow.stages.length && Math.floor(this.elapsed * 3) % 2 === 0) {
+            ctx.fillStyle = PALETTE.MINT_LIGHT;
+            ctx.fillRect(bx + 12, by - 1, 2, 2);
+          }
+        },
+      });
+    }
+
     if (this.ctx.companions.getEquippedPet()) {
       drawList.push({
         sortY: this.petFollower.getSortY(),
@@ -454,11 +584,15 @@ export class InteriorScene implements Scene {
 
     // 5. Interaction prompt bubbles on top (hidden while any modal panel is open)
     if (!this.ctx.isPanelOpen()) {
+      const promptBounds = { minX: 4, maxX: this.roomWidth - 4 };
       for (const item of this.interactables) {
-        item.renderPrompt(ctx);
+        item.renderPrompt(ctx, promptBounds);
+      }
+      if (this.aiFinaleInteractable) {
+        this.aiFinaleInteractable.renderPrompt(ctx, promptBounds);
       }
       if (this.ctx.companions.getEquippedPet()) {
-        this.petInteractable.renderPrompt(ctx);
+        this.petInteractable.renderPrompt(ctx, promptBounds);
       }
     }
 
@@ -524,21 +658,31 @@ export class InteriorScene implements Scene {
     const animFrame = reduced ? 0 : Math.floor(this.elapsed * 3.2) % 2;
     const isNear = this.activeInteractable?.id === prop.id;
 
-    if (isNear) {
-      this.drawHighlight(ctx, prop.spriteKey, prop.x, prop.y);
-    }
-    const spriteKey =
+    let spriteKey = prop.spriteKey;
+    if (prop.aiAnimPrefix) {
+      const stationFrame = reduced
+        ? 0
+        : Math.floor(this.elapsed * 1.8 + prop.x * 0.03) % 2;
+      spriteKey = `${prop.aiAnimPrefix}.${stationFrame}`;
+    } else if (
       !reduced &&
       prop.spriteKey === 'prop.monitor' &&
       Math.floor(this.elapsed * 2) % 2 === 1
-        ? 'prop.monitor.1'
-        : prop.spriteKey;
+    ) {
+      spriteKey = 'prop.monitor.1';
+    }
+
+    if (isNear) {
+      this.drawHighlight(ctx, spriteKey, prop.x, prop.y);
+    }
     this.ctx.assets.draw(ctx, spriteKey, prop.x, prop.y);
 
     let plaqueLabel = prop.label;
     let isChecked = this.visitedIds.has(prop.id);
 
-    if (prop.petId) {
+    if (prop.aiStageId) {
+      isChecked = this.ctx.companions.isAiStageCompleted(prop.aiStageId);
+    } else if (prop.petId) {
       const petId = prop.petId;
       this.ctx.assets.draw(
         ctx,
@@ -573,16 +717,226 @@ export class InteriorScene implements Scene {
     }
 
     if (!this.ctx.isPanelOpen()) {
-      this.drawPropPlaque(
-        ctx,
-        Math.round(prop.x + prop.width / 2),
-        prop.y + prop.height + 5,
-        plaqueLabel,
-      );
+      if (prop.numberBadge) {
+        this.drawNumberBadge(
+          ctx,
+          Math.round(prop.x + prop.width / 2),
+          prop.y + prop.height + 5,
+          prop.numberBadge,
+          isChecked,
+          prop.numberBadge === '?',
+        );
+      } else {
+        this.drawPropPlaque(
+          ctx,
+          Math.round(prop.x + prop.width / 2),
+          prop.y + prop.height + 5,
+          plaqueLabel,
+        );
+      }
     }
 
     if (isChecked) {
       this.ctx.assets.draw(ctx, 'ui.visitedTick', prop.x + prop.width - 6, prop.y - 3);
+    }
+  }
+
+  /** Compact 11x11 Art-Bible number plaque used on AI workflow stations & legend sign. */
+  private drawNumberBadge(
+    ctx: CanvasRenderingContext2D,
+    centerX: number,
+    centerY: number,
+    badge: string,
+    completed: boolean,
+    isLegend = false,
+  ): void {
+    const { width: textW } = measurePixelText(badge, {
+      font: '4x5',
+      scale: 1,
+      spacing: 1,
+    });
+    const w = Math.max(9, textW + 5);
+    const h = 9;
+    const x = Math.round(centerX - w / 2);
+    const y = Math.round(centerY - 4);
+
+    ctx.fillStyle = PALETTE.INK;
+    ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = completed
+      ? PALETTE.MINT_LIGHT
+      : isLegend
+        ? PALETTE.INDIGO_LIGHT
+        : PALETTE.WARM_CREAM;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = PALETTE.WHITE;
+    ctx.fillRect(x, y, w, 1);
+    ctx.fillStyle = completed
+      ? PALETTE.MINT
+      : isLegend
+        ? PALETTE.INDIGO
+        : PALETTE.WARM_WOOD;
+    ctx.fillRect(x, y + h - 1, w, 1);
+
+    drawPixelText(ctx, badge, centerX, y + 2, {
+      color: PALETTE.INK,
+      font: '4x5',
+      scale: 1,
+      spacing: 1,
+      align: 'center',
+    });
+  }
+
+  /** North-wall Main Monitor for the AI Workshop finale (dim standby until 6/6, then lit). */
+  private renderAiNorthMonitor(ctx: CanvasRenderingContext2D): void {
+    const mx = 138;
+    const my = 14;
+    const reduced = prefersReducedMotion();
+    const isLit =
+      this.ctx.companions.getCompletedAiStagesCount() >=
+      CONTENT.aiWorkflow.stages.length;
+    const key = isLit
+      ? `ai.monitor.lit.${reduced ? 0 : Math.floor(this.elapsed * 2) % 2}`
+      : 'ai.monitor.idle';
+    if (isLit && this.activeInteractable?.id === 'ai-finale-monitor') {
+      this.drawHighlight(ctx, key, mx, my);
+    }
+    this.ctx.assets.draw(ctx, key, mx, my);
+  }
+
+  /** Draws the winding S-curve floor conduit & next-station pulse in the AI Workshop. */
+  private drawAiPath(ctx: CanvasRenderingContext2D): void {
+    if (this.aiStations.length === 0) return;
+
+    const reduced = prefersReducedMotion();
+    const stages = CONTENT.aiWorkflow.stages;
+    const completedSet = new Set(
+      stages
+        .filter((s) => this.ctx.companions.isAiStageCompleted(s.id))
+        .map((s) => s.id),
+    );
+    const nextStage = stages.find((s) => !completedSet.has(s.id)) ?? null;
+    const allComplete = completedSet.size >= stages.length;
+
+    const drawQuadStrip = (
+      x0: number,
+      y0: number,
+      cx: number,
+      cy: number,
+      x1: number,
+      y1: number,
+      lit: boolean,
+      steps: number,
+    ): void => {
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const mt = 1 - t;
+        const px = Math.round(mt * mt * x0 + 2 * mt * t * cx + t * t * x1);
+        const py = Math.round(mt * mt * y0 + 2 * mt * t * cy + t * t * y1);
+
+        // Crisp 6x6 pixel conduit floor tile
+        ctx.fillStyle = lit ? PALETTE.MINT_SHADOW : PALETTE.MID_STONE;
+        ctx.fillRect(px - 3, py - 3, 6, 6);
+        ctx.fillStyle = lit ? PALETTE.MINT : PALETTE.LIGHT_STONE;
+        ctx.fillRect(px - 2, py - 2, 4, 4);
+        ctx.fillStyle = lit ? PALETTE.MINT_LIGHT : PALETTE.WARM_CREAM;
+        ctx.fillRect(px - 1, py - 1, 2, 2);
+      }
+    };
+
+    const s = this.aiStations;
+    const entranceX = 148;
+    const entranceY = 162;
+
+    // Entry lead-in strip: Entrance -> Station 1 (always softly lit to guide the eye)
+    if (s[0]) {
+      drawQuadStrip(
+        entranceX,
+        entranceY,
+        104,
+        162,
+        s[0].cx + 14,
+        s[0].cy + 2,
+        true,
+        9,
+      );
+    }
+
+    // Station-to-station S-curve segments (1->2, 2->3, 3->4, 4->5, 5->6)
+    const controlPoints: readonly { cx: number; cy: number; steps: number }[] = [
+      { cx: 88, cy: 146, steps: 9 },   // 1 -> 2
+      { cx: 188, cy: 136, steps: 11 }, // 2 -> 3
+      { cx: 286, cy: 102, steps: 9 },  // 3 -> 4 (right S-bend upward)
+      { cx: 214, cy: 76, steps: 10 },  // 4 -> 5 (upper sweep leftward)
+      { cx: 108, cy: 74, steps: 10 },  // 5 -> 6 (upper sweep leftward)
+    ];
+
+    for (let i = 0; i < s.length - 1; i++) {
+      const from = s[i];
+      const to = s[i + 1];
+      const ctrl = controlPoints[i] ?? {
+        cx: Math.round((from.cx + to.cx) / 2),
+        cy: Math.round((from.cy + to.cy) / 2),
+        steps: 9,
+      };
+      const isLit = completedSet.has(from.stageId);
+      drawQuadStrip(
+        from.cx,
+        from.cy,
+        ctrl.cx,
+        ctrl.cy,
+        to.cx,
+        to.cy,
+        isLit,
+        ctrl.steps,
+      );
+    }
+
+    // Final conduit: Station 6 -> North-Wall Main Monitor
+    const last = s[s.length - 1];
+    if (last) {
+      drawQuadStrip(last.cx, last.cy, 76, 42, 160, 42, allComplete, 12);
+    }
+
+    // Station floor pads + soft pulsing highlight under the next uncompleted station
+    const pulseWave = reduced ? 0.65 : 0.5 + 0.5 * Math.sin(this.elapsed * 3.8);
+    for (const coord of s) {
+      const isDone = completedSet.has(coord.stageId);
+      const isNext = nextStage?.id === coord.stageId;
+      const padX = coord.cx - 16;
+      const padY = coord.cy - 6;
+      const padW = 32;
+      const padH = 14;
+
+      if (isNext) {
+        // Soft pulsing mint halo around the next recommended station
+        const expand = reduced ? 2 : pulseWave > 0.55 ? 3 : 2;
+        ctx.fillStyle = PALETTE.MINT_LIGHT;
+        ctx.globalAlpha = reduced ? 0.55 : 0.35 + pulseWave * 0.45;
+        ctx.fillRect(
+          padX - expand,
+          padY - expand,
+          padW + expand * 2,
+          padH + expand * 2,
+        );
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.fillStyle = isDone
+        ? PALETTE.MINT_SHADOW
+        : isNext
+          ? PALETTE.MINT
+          : PALETTE.MID_STONE;
+      ctx.fillRect(padX, padY, padW, padH);
+      ctx.fillStyle = isDone ? PALETTE.MINT_LIGHT : PALETTE.LIGHT_STONE;
+      ctx.fillRect(padX + 1, padY + 1, padW - 2, padH - 2);
+    }
+
+    // Soft mint glow pad on the floor in front of the North Monitor when all 6 are done
+    if (allComplete) {
+      ctx.fillStyle = PALETTE.MINT_LIGHT;
+      ctx.globalAlpha = reduced ? 0.5 : 0.35 + pulseWave * 0.4;
+      ctx.fillRect(142, 36, 36, 10);
+      ctx.globalAlpha = 1;
     }
   }
 
@@ -742,67 +1096,133 @@ export class InteriorScene implements Scene {
   }
 
   private buildAiWorkshop(): void {
-    const stages = CONTENT.aiWorkflow;
-    const count = stages.length;
-    if (count === 0) return;
+    const stages = CONTENT.aiWorkflow.stages;
+    if (stages.length === 0) return;
 
-    const topCount = count <= 3 ? count : Math.ceil(count / 2);
-    const bottomCount = count - topCount;
-    const walkableW = this.bounds.maxX - this.bounds.minX;
+    const stationW = 28;
+    const stationH = 22;
 
-    const placeRow = (
-      rowStages: readonly (typeof stages)[number][],
-      rowStartIndex: number,
-      y: number,
-    ): void => {
-      if (rowStages.length === 0) return;
-      const step = walkableW / (rowStages.length + 1);
-      rowStages.forEach((stage, i) => {
-        const centerX = Math.round(this.bounds.minX + step * (i + 1));
-        const x = Math.round(centerX - INTERIOR.PROP_WIDTH / 2);
-        const propId = `ai-${stage.id}`;
-        const solid: Rect = {
-          x: x + 2,
-          y: y + 6,
-          w: INTERIOR.PROP_WIDTH - 4,
-          h: INTERIOR.PROP_HEIGHT - 8,
-        };
+    // Winding S-curve positions: 1 (bottom-left) -> 2 -> 3 (bottom-right) -> 4 (top-right) -> 5 -> 6 (top-left) -> North Monitor
+    const sCurveSlots: readonly { readonly x: number; readonly y: number }[] = [
+      { x: 32, y: 132 },  // 1. Problem brief
+      { x: 116, y: 116 }, // 2. Secondary research
+      { x: 232, y: 118 }, // 3. Primary research
+      { x: 248, y: 56 },  // 4. Validation
+      { x: 148, y: 66 },  // 5. Design exploration
+      { x: 42, y: 54 },   // 6. Usability testing
+    ];
 
-        this.props.push({
-          id: propId,
-          spriteKey: `prop.${stage.propKind}`,
-          x,
-          y,
-          width: INTERIOR.PROP_WIDTH,
-          height: INTERIOR.PROP_HEIGHT,
-          label: `${rowStartIndex + i + 1}. ${stage.stage.split(' ')[0].toUpperCase()}`,
-          solid,
-        });
-        this.solids.push(solid);
-
-        this.interactables.push(
-          new Interactable({
-            id: propId,
-            triggerX: centerX,
-            triggerY: y + INTERIOR.PROP_HEIGHT + 6,
-            promptX: centerX,
-            promptY: y + 2,
-            radius: 26,
-            label: 'Press E',
-            onInteract: () => {
-              this.visitedIds.add(propId);
-              this.ctx.companions.awardContentInspect(propId);
-              this.ctx.openPanel({ kind: 'ai', stage });
-            },
-          }),
-        );
-      });
+    const stationSpriteMap: Record<string, string> = {
+      problem: 'ai.station.problem',
+      secondary: 'ai.station.secondary',
+      primary: 'ai.station.primary',
+      validation: 'ai.station.validation',
+      design: 'ai.station.design',
+      usability: 'ai.station.usability',
     };
 
-    placeRow(stages.slice(0, topCount), 0, 40);
-    if (bottomCount > 0) {
-      placeRow(stages.slice(topCount), topCount, 98);
-    }
+    stages.forEach((stage, index) => {
+      const slot = sCurveSlots[index] ?? {
+        x: 42 + ((index * 52) % (this.roomWidth - 110)),
+        y: 66,
+      };
+      const propId = `ai-${stage.id}`;
+      const animPrefix = stationSpriteMap[stage.id] ?? 'ai.station.problem';
+      const solid: Rect = {
+        x: slot.x + 2,
+        y: slot.y + 8,
+        w: stationW - 4,
+        h: stationH - 10,
+      };
+
+      this.props.push({
+        id: propId,
+        spriteKey: `${animPrefix}.0`,
+        x: slot.x,
+        y: slot.y,
+        width: stationW,
+        height: stationH,
+        label: stage.name,
+        solid,
+        aiStageId: stage.id,
+        aiAnimPrefix: animPrefix,
+        numberBadge: String(stage.number),
+      });
+      this.solids.push(solid);
+
+      const centerX = slot.x + Math.round(stationW / 2);
+      const centerY = slot.y + stationH - 4;
+      this.aiStations.push({ stageId: stage.id, cx: centerX, cy: centerY });
+
+      this.interactables.push(
+        new Interactable({
+          id: propId,
+          triggerX: centerX,
+          triggerY: slot.y + stationH + 4,
+          promptX: centerX,
+          promptY: slot.y + 1,
+          radius: 25,
+          label: `${stage.name} E`,
+          onInteract: () => {
+            this.visitedIds.add(propId);
+            this.ctx.openPanel({ kind: 'ai', stage });
+          },
+        }),
+      );
+    });
+
+    // Entrance "How to read this room" Legend sign (right of entrance mat)
+    const signX = 192;
+    const signY = 144;
+    const signW = 20;
+    const signH = 20;
+    const signSolid: Rect = {
+      x: signX + 3,
+      y: signY + 9,
+      w: signW - 6,
+      h: signH - 10,
+    };
+    this.props.push({
+      id: 'ai-legend-sign',
+      spriteKey: 'ai.legend.sign',
+      x: signX,
+      y: signY,
+      width: signW,
+      height: signH,
+      label: 'How to read this room',
+      solid: signSolid,
+      numberBadge: '?',
+    });
+    this.solids.push(signSolid);
+
+    this.interactables.push(
+      new Interactable({
+        id: 'ai-legend-sign',
+        triggerX: signX + Math.round(signW / 2),
+        triggerY: signY + signH - 2,
+        promptX: signX + Math.round(signW / 2),
+        promptY: signY + 1,
+        radius: 24,
+        label: 'How to read E',
+        onInteract: () => {
+          this.ctx.openPanel({ kind: 'ai-legend' });
+        },
+      }),
+    );
+
+    // North-wall Main Monitor finale trigger (only active once all 6 stages are completed)
+    this.aiFinaleInteractable = new Interactable({
+      id: 'ai-finale-monitor',
+      triggerX: 160,
+      triggerY: 42,
+      promptX: 160,
+      promptY: 28,
+      radius: 26,
+      label: 'Main Monitor E',
+      onInteract: () => {
+        this.ctx.openPanel({ kind: 'ai-finale' });
+      },
+    });
   }
 
   private buildPetShop(): void {

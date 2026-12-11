@@ -165,6 +165,7 @@ export class CompanionStore {
   private riding = false;
   private readonly rewardedContentIds = new Set<string>();
   private readonly collectedLessonIds = new Set<string>();
+  private readonly completedAiStageIds = new Set<string>();
   private readonly listeners = new Set<() => void>();
 
   public getCoins(): number {
@@ -220,6 +221,27 @@ export class CompanionStore {
   public collectLessonCard(id: string, reward = 5): boolean {
     if (this.collectedLessonIds.has(id)) return false;
     this.collectedLessonIds.add(id);
+    if (reward > 0) {
+      this.coins += reward;
+    }
+    this.notify();
+    return true;
+  }
+
+  /** Returns true if an AI workflow stage has been completed. */
+  public isAiStageCompleted(id: string): boolean {
+    return this.completedAiStageIds.has(id);
+  }
+
+  /** Returns the total number of completed AI workflow stages. */
+  public getCompletedAiStagesCount(): number {
+    return this.completedAiStageIds.size;
+  }
+
+  /** Marks an AI workflow stage complete once, awarding +10 coins to the HUD wallet. */
+  public completeAiStage(id: string, reward = 10): boolean {
+    if (this.completedAiStageIds.has(id)) return false;
+    this.completedAiStageIds.add(id);
     if (reward > 0) {
       this.coins += reward;
     }

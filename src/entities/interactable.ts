@@ -74,7 +74,8 @@ export class Interactable {
     if (this.visibility < 0.2) return false;
     const cx = this.promptX;
     const cy = this.promptY - INTERACT.PROMPT_OFFSET_Y;
-    return Math.abs(worldX - cx) <= 28 && Math.abs(worldY - cy) <= 18;
+    const halfW = Math.max(28, this.label.length * 3 + 12);
+    return Math.abs(worldX - cx) <= halfW && Math.abs(worldY - cy) <= 18;
   }
 
   public update(dt: number, isActiveTarget: boolean): void {
@@ -90,7 +91,10 @@ export class Interactable {
     }
   }
 
-  public renderPrompt(ctx: CanvasRenderingContext2D): void {
+  public renderPrompt(
+    ctx: CanvasRenderingContext2D,
+    clampX?: { readonly minX: number; readonly maxX: number },
+  ): void {
     if (this.visibility < 0.2) return;
 
     const reduced = prefersReducedMotion();
@@ -119,8 +123,12 @@ export class Interactable {
     const contentW = hasEKeycap ? prefixW + 3 + keycapW : prefixW;
     const boxW = contentW + 8;
     const boxH = 13;
-    const boxX = Math.round(cx - boxW / 2);
+    let boxX = Math.round(cx - boxW / 2);
+    if (clampX) {
+      boxX = Math.max(clampX.minX, Math.min(clampX.maxX - boxW, boxX));
+    }
     const boxY = Math.round(cy - boxH / 2);
+    const tailX = Math.max(boxX + 3, Math.min(boxX + boxW - 4, cx));
 
     // Rounded-corner pixel speech bubble outline (#14121F)
     ctx.fillStyle = PALETTE.INK;
@@ -139,10 +147,10 @@ export class Interactable {
 
     // Pointer tail
     ctx.fillStyle = PALETTE.INK;
-    ctx.fillRect(cx - 2, boxY + boxH + 1, 4, 1);
-    ctx.fillRect(cx - 1, boxY + boxH + 2, 2, 1);
+    ctx.fillRect(tailX - 2, boxY + boxH + 1, 4, 1);
+    ctx.fillRect(tailX - 1, boxY + boxH + 2, 2, 1);
     ctx.fillStyle = PALETTE.WARM_CREAM;
-    ctx.fillRect(cx - 1, boxY + boxH, 2, 1);
+    ctx.fillRect(tailX - 1, boxY + boxH, 2, 1);
 
     if (hasEKeycap) {
       const textX = boxX + 4;
@@ -172,7 +180,7 @@ export class Interactable {
         align: 'center',
       });
     } else {
-      drawPixelText(ctx, this.label, cx, boxY + 4, {
+      drawPixelText(ctx, this.label, Math.round(boxX + boxW / 2), boxY + 4, {
         color: PALETTE.INK,
         font: '4x5',
         scale: 1,

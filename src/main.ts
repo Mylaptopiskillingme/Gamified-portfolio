@@ -29,6 +29,7 @@ async function bootstrap(): Promise<void> {
   const homeBtn = requireElement<HTMLButtonElement>('btn-home');
   const locationEl = requireElement<HTMLElement>('hud-location');
   const visitedEl = requireElement<HTMLElement>('hud-visited');
+  const stagesEl = requireElement<HTMLElement>('hud-stages');
   const coinsEl = requireElement<HTMLElement>('hud-coins');
   const mountToggleBtn = requireElement<HTMLButtonElement>('btn-mount-toggle');
   const muteBtn = requireElement<HTMLButtonElement>('btn-mute');
@@ -162,6 +163,7 @@ async function bootstrap(): Promise<void> {
       homeBtn,
       locationEl,
       visitedEl,
+      stagesEl,
       coinsEl,
       mountToggleBtn,
       muteBtn,

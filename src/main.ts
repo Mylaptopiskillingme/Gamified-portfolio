@@ -10,6 +10,7 @@ import './ui/styles.css';
 import { CONTENT } from './content';
 import { Game } from './game';
 import { openUrlPip } from './ui/caseStudyPip';
+import { DialogueBox } from './ui/dialogueBox';
 import { HudController } from './ui/hud';
 import { PanelManager } from './ui/panel';
 import { TouchControls } from './ui/touchControls';
@@ -41,6 +42,7 @@ async function bootstrap(): Promise<void> {
   const toastDismissBtn = requireElement<HTMLButtonElement>('btn-toast-dismiss');
   const panelBackdrop = requireElement<HTMLElement>('panel-backdrop');
   const panelDialog = requireElement<HTMLElement>('panel-dialog');
+  const dialogueOverlay = requireElement<HTMLElement>('dialogue-overlay');
   const touchControlsRoot = requireElement<HTMLElement>('touch-controls');
   const rotateHintEl = document.getElementById('rotate-hint');
   const titleActionsEl = document.getElementById('title-actions');
@@ -51,6 +53,7 @@ async function bootstrap(): Promise<void> {
   document.body.classList.add('is-playing');
 
   const openFramerPortfolioPip = (): void => {
+    dialogue.close();
     panel.close();
     game.getAudio().playPanelOpen();
     openUrlPip({
@@ -60,12 +63,54 @@ async function bootstrap(): Promise<void> {
     });
   };
 
+  const INTRO_SEEN_KEY = 'skandha_portfolio_intro_seen';
+  let introSeenThisSession = false;
+
+  const hasSeenIntro = (): boolean => {
+    if (introSeenThisSession) return true;
+    try {
+      return window.localStorage.getItem(INTRO_SEEN_KEY) === '1';
+    } catch {
+      return false;
+    }
+  };
+
+  const markIntroSeen = (): void => {
+    introSeenThisSession = true;
+    try {
+      window.localStorage.setItem(INTRO_SEEN_KEY, '1');
+    } catch {
+      // Storage unavailable (private mode/iframe); session flag still prevents re-opening
+    }
+  };
+
+  const openIntroDialogue = (): void => {
+    if (panel.isOpen() || isClassicMode) return;
+    markIntroSeen();
+    dialogue.open({
+      speaker: CONTENT.intro.speaker,
+      lines: CONTENT.intro.lines,
+      onComplete: () => {
+        markIntroSeen();
+      },
+      onSkip: () => {
+        markIntroSeen();
+      },
+    });
+  };
+
   const game = new Game(canvas, {
     onSceneChange: (sceneId) => {
       hud.setScene(sceneId);
       touchControls.setScene(sceneId);
       if (titleActionsEl) {
         titleActionsEl.hidden = sceneId !== 'title';
+      }
+      if (sceneId === 'village' && !hasSeenIntro()) {
+        markIntroSeen();
+        window.setTimeout(() => {
+          openIntroDialogue();
+        }, 220);
       }
     },
     onOpenPanel: (request) => {
@@ -101,12 +146,24 @@ async function bootstrap(): Promise<void> {
 
   const syncPauseState = (): void => {
     const isPanelOpen = panel.isOpen();
-    const paused = isClassicMode || isPanelOpen;
+    const isDialogueOpen = dialogue.isOpen();
+    const paused = isClassicMode || isPanelOpen || isDialogueOpen;
     game.setPanelOpen(isPanelOpen);
     game.setPaused(paused);
     touchControls.setPaused(paused);
-    game.getAudio().setPanelDuck(isPanelOpen);
+    game.getAudio().setPanelDuck(isPanelOpen || isDialogueOpen);
   };
+
+  const dialogue = new DialogueBox(
+    dialogueOverlay,
+    game.getAudio(),
+    (isOpen) => {
+      syncPauseState();
+      if (!isOpen && !isClassicMode && !panel.isOpen()) {
+        canvas.focus();
+      }
+    },
+  );
 
   const panel = new PanelManager(
     panelBackdrop,
@@ -129,6 +186,12 @@ async function bootstrap(): Promise<void> {
         panel.close();
         game.goToHouse('work');
         canvas.focus();
+      },
+      onReplayIntro: () => {
+        panel.close();
+        window.setTimeout(() => {
+          openIntroDialogue();
+        }, 180);
       },
     },
   );

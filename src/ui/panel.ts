@@ -52,6 +52,7 @@ const CLOSE_ANIMATION_MS = 160;
 export interface PanelHostHooks {
   readonly getVisitedHousesCount?: () => number;
   readonly onGoToWork?: () => void;
+  readonly onReplayIntro?: () => void;
 }
 
 export class PanelManager {
@@ -4368,6 +4369,22 @@ export class PanelManager {
 
     audioBox.append(audioRow, slider);
     root.append(audioBox);
+
+    if (this.hostHooks.onReplayIntro) {
+      const actions = document.createElement('div');
+      actions.className = 'panel-actions';
+      const replayBtn = document.createElement('button');
+      replayBtn.type = 'button';
+      replayBtn.className = 'btn-secondary';
+      replayBtn.textContent = 'Replay intro';
+      replayBtn.addEventListener('click', () => {
+        this.audio.playInteract();
+        this.hostHooks.onReplayIntro?.();
+      });
+      actions.append(replayBtn);
+      root.append(actions);
+    }
+
     return root;
   }
 

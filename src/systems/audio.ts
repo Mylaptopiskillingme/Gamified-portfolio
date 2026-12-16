@@ -410,6 +410,13 @@ export class AudioSystem {
     }, track.stepMs);
   }
 
+  /** Soft JRPG typewriter voice blip (only fires when audio is unmuted). */
+  public playDialogueBlip(): void {
+    if (this.muted || !this.unlocked) return;
+    const pitch = 560 + Math.random() * 90;
+    this.playTone(pitch, pitch + 25, 0.032, 'sine', 0.045, 0, 'sfx');
+  }
+
   private restartMusicLoop(): void {
     this.stopMusic();
     if (!this.muted && this.unlocked) {

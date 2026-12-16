@@ -170,3 +170,12 @@ All sprite sheets live in `src/assets/sprites/` and are loaded and cached by key
   - Row `y=14` (`16 × 14` each): `ambient.bird.left.0/1`, `ambient.bird.right.0/1`, `ambient.duck.left.0`, `ambient.duck.right.0`
   - Row `y=30` (`16 × 16` each): `ambient.chicken.left.0/1`, `ambient.chicken.right.0/1`, `ambient.slime.0/1`
   - Row `y=48`: `ambient.cat.0/1` (`16 × 16`), `ambient.mushroom` (`12 × 12`), `ambient.petal` (`6 × 6`), `ambient.leaf` (`6 × 6`)
+
+
+### 14. Host Dialogue Portrait & Expression Sheet (`src/assets/host/skandha.png`)
+- **Single-frame size:** `34 × 66` px (transparent PNG with a `1px` transparent margin on all edges; integer-scaled `3×` on desktop = `102 × 198` px and `2×` on mobile = `68 × 132` px via `image-rendering: pixelated`).
+- **Drop-in 4-frame expression sheet (no code changes needed):** Replace `src/assets/host/skandha.png` with a `136 × 66` px horizontal strip (`4 columns × 1 row`, `34 × 66` px per frame). `DialogueBox` (`src/ui/dialogueBox.ts`) automatically detects the frame count from the image width on load and switches expressions:
+  - **Col 0 (`x: 0..33`):** `neutral`
+  - **Col 1 (`x: 34..67`):** `talking` (alternates with `neutral` while typewriter text is speaking)
+  - **Col 2 (`x: 68..101`):** `smile` (shown when a line finishes or on choice menus)
+  - **Col 3 (`x: 102..135`):** `surprised`

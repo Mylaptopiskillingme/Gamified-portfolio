@@ -246,7 +246,21 @@ export interface AiWorkflowContent {
   readonly stages: readonly AiWorkflowStage[];
 }
 
+export type IntroExpression = 'neutral' | 'talking' | 'smile' | 'surprised';
+
+export interface IntroChoice {
+  readonly id: 'tour' | 'explore';
+  readonly label: string;
+}
+
+export interface IntroContent {
+  readonly speaker: string;
+  readonly lines: readonly string[];
+  readonly choices: readonly IntroChoice[];
+}
+
 export interface PortfolioContent {
+  readonly intro: IntroContent;
   readonly about: AboutContent;
   /** Work experience entries rendered in the About Me "Quest Log" (1 object = 1 quest). */
   readonly quests: readonly QuestEntry[];
@@ -260,6 +274,18 @@ export interface PortfolioContent {
 }
 
 export const CONTENT: PortfolioContent = {
+  intro: {
+    speaker: 'Skandha',
+    lines: [
+      "Hey! I'm Skandha, a digital product designer. Welcome to my townfolio.",
+      'Use WASD or the arrow keys to move around and explore and the E key to interact.',
+      "There are three houses to explore:\n\nAbout Me, has my story, skills and experience.\nMy Work, has my case studies.\nHow I Use AI, shows where AI helps me, and what I always do myself.\n\nI'll meet you again inside each house.",
+      'You can earn coins by checking out the houses or collecting them on the road, and you can use them to buy animals to ride on or buy pets.',
+      "In a hurry? 'Skip to classic portfolio' at the top right gives you everything on one clean page, and Contact is always one click away.",
+      "Well, that's it. Get exploring!",
+    ],
+    choices: [],
+  },
   about: {
     name: 'Skandha Guhan',
     role: 'Product Designer',

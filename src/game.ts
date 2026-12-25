@@ -41,6 +41,7 @@ export class Game {
   private accumulator = 0;
   private paused = false;
   private panelOpen = false;
+  private dialogueOpen = false;
   private tabHidden = false;
 
   private readonly handleResize = (): void => {
@@ -98,6 +99,7 @@ export class Game {
         this.transitionTo(sceneId, payload, focusPos),
       openPanel: (request) => this.callbacks.onOpenPanel(request),
       isPanelOpen: () => this.panelOpen,
+      isDialogueOpen: () => this.dialogueOpen,
       getHairVariant: () => this.hairVariant,
       setHairVariant: (variant) => {
         this.hairVariant = variant;
@@ -185,6 +187,16 @@ export class Game {
   /** Track whether an HTML modal panel is currently open (used by scenes to hide prop labels). */
   public setPanelOpen(open: boolean): void {
     this.panelOpen = open;
+  }
+
+  /** Track whether the JRPG DialogueBox is open (hides prop labels & prompts while keeping player visible). */
+  public setDialogueOpen(open: boolean): void {
+    this.dialogueOpen = open;
+  }
+
+  /** True while the circular iris-wipe transition is actively animating. */
+  public isTransitioning(): boolean {
+    return this.transition.isActive();
   }
 
   /** Pause/resume simulation & input (e.g., when a Panel or Classic view is open). */

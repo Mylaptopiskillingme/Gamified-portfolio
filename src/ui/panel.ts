@@ -53,6 +53,8 @@ export interface PanelHostHooks {
   readonly getVisitedHousesCount?: () => number;
   readonly onGoToWork?: () => void;
   readonly onReplayIntro?: () => void;
+  readonly canReplayGreeting?: () => boolean;
+  readonly onReplayGreeting?: () => void;
 }
 
 export class PanelManager {
@@ -4370,18 +4372,38 @@ export class PanelManager {
     audioBox.append(audioRow, slider);
     root.append(audioBox);
 
-    if (this.hostHooks.onReplayIntro) {
+    const showReplayGreeting = Boolean(
+      this.hostHooks.onReplayGreeting && this.hostHooks.canReplayGreeting?.(),
+    );
+
+    if (this.hostHooks.onReplayIntro || showReplayGreeting) {
       const actions = document.createElement('div');
-      actions.className = 'panel-actions';
-      const replayBtn = document.createElement('button');
-      replayBtn.type = 'button';
-      replayBtn.className = 'btn-secondary';
-      replayBtn.textContent = 'Replay intro';
-      replayBtn.addEventListener('click', () => {
-        this.audio.playInteract();
-        this.hostHooks.onReplayIntro?.();
-      });
-      actions.append(replayBtn);
+      actions.className = 'panel-actions controls-replay-actions';
+
+      if (showReplayGreeting) {
+        const replayGreetingBtn = document.createElement('button');
+        replayGreetingBtn.type = 'button';
+        replayGreetingBtn.className = 'btn-primary controls-replay-btn';
+        replayGreetingBtn.textContent = 'Replay greeting';
+        replayGreetingBtn.addEventListener('click', () => {
+          this.audio.playInteract();
+          this.hostHooks.onReplayGreeting?.();
+        });
+        actions.append(replayGreetingBtn);
+      }
+
+      if (this.hostHooks.onReplayIntro) {
+        const replayBtn = document.createElement('button');
+        replayBtn.type = 'button';
+        replayBtn.className = 'btn-secondary controls-replay-btn';
+        replayBtn.textContent = 'Replay intro';
+        replayBtn.addEventListener('click', () => {
+          this.audio.playInteract();
+          this.hostHooks.onReplayIntro?.();
+        });
+        actions.append(replayBtn);
+      }
+
       root.append(actions);
     }
 

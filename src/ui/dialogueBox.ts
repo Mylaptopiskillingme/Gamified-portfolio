@@ -13,7 +13,13 @@
  */
 
 import hostPortraitUrl from '../assets/host/skandha.png';
-import { CONTENT, IntroChoice, IntroExpression } from '../content';
+import { PALETTE } from '../constants';
+import {
+  CONTENT,
+  DialogueLineEntry,
+  IntroChoice,
+  IntroExpression,
+} from '../content';
 import { AudioSystem } from '../systems/audio';
 import { prefersReducedMotion } from '../systems/motion';
 
@@ -35,11 +41,79 @@ const FOCUSABLE_SELECTOR = [
 
 export interface DialogueSequence {
   readonly speaker: string;
-  readonly lines: readonly string[];
+  readonly lines: readonly DialogueLineEntry[];
+  /** Optional accent colour hex (defaults to PALETTE.CORAL; houses pass HOUSE_ACCENTS[id]). */
+  readonly accentColor?: string;
   readonly choices?: readonly IntroChoice[];
   readonly onChoice?: (choice: IntroChoice) => void;
   readonly onComplete?: () => void;
   readonly onSkip?: () => void;
+}
+
+function normalizeLine(entry: DialogueLineEntry | undefined): {
+  readonly text: string;
+  readonly expression: IntroExpression;
+} {
+  if (!entry) {
+    return { text: '', expression: 'neutral' };
+  }
+  if (typeof entry === 'string') {
+    return { text: entry, expression: 'neutral' };
+  }
+  return {
+    text: entry.text,
+    expression: entry.expression ?? 'neutral',
+  };
+}
+
+function srgbChannelToLinear(channel255: number): number {
+  const c = channel255 / 255;
+  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+function relativeLuminance(r: number, g: number, b: number): number {
+  return (
+    0.2126 * srgbChannelToLinear(r) +
+    0.7152 * srgbChannelToLinear(g) +
+    0.0722 * srgbChannelToLinear(b)
+  );
+}
+
+/** Compute WCAG AA nameplate ink + light bevel tint for any hex accent colour. */
+function computeDialogueAccentVars(accentHex?: string): {
+  readonly main: string;
+  readonly light: string;
+  readonly ink: string;
+} {
+  const hex = (accentHex ?? PALETTE.CORAL).trim();
+  const m = /^#?([0-9a-fA-F]{6})$/.exec(hex);
+  if (!m) {
+    return {
+      main: PALETTE.CORAL,
+      light: PALETTE.CORAL_LIGHT,
+      ink: PALETTE.INK,
+    };
+  }
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 0xff;
+  const g = (n >> 8) & 0xff;
+  const b = n & 0xff;
+
+  const lumBg = relativeLuminance(r, g, b);
+  const lumInk = relativeLuminance(0x14, 0x12, 0x1f);
+  const contrastInk = (Math.max(lumBg, lumInk) + 0.05) / (Math.min(lumBg, lumInk) + 0.05);
+  const contrastWhite = (1.0 + 0.05) / (lumBg + 0.05);
+
+  const mix = (channel: number): string =>
+    Math.min(255, Math.round(channel + (255 - channel) * 0.42))
+      .toString(16)
+      .padStart(2, '0');
+
+  return {
+    main: `#${m[1]}`,
+    light: `#${mix(r)}${mix(g)}${mix(b)}`,
+    ink: contrastInk >= contrastWhite ? PALETTE.INK : PALETTE.WHITE,
+  };
 }
 
 /** Resolve optional `{about.name}` / `{site.title}`-style tokens against CONTENT. */
@@ -84,6 +158,7 @@ export class DialogueBox {
   private sequence: DialogueSequence | null = null;
   private lineIndex = 0;
   private fullLine = '';
+  private currentLineExpression: IntroExpression = 'neutral';
   private revealedChars = 0;
   private isTyping = false;
   private showingChoices = false;
@@ -278,6 +353,11 @@ export class DialogueBox {
       `Dialogue with ${sequence.speaker}`,
     );
 
+    const accentVars = computeDialogueAccentVars(sequence.accentColor);
+    this.dialogEl.style.setProperty('--dialogue-accent', accentVars.main);
+    this.dialogEl.style.setProperty('--dialogue-accent-light', accentVars.light);
+    this.dialogEl.style.setProperty('--dialogue-accent-ink', accentVars.ink);
+
     this.root.hidden = false;
     this.openState = true;
     this.onToggleOpen(true);
@@ -322,8 +402,9 @@ export class DialogueBox {
     if (!this.sequence) return;
     this.clearTypeTimer();
 
-    const raw = this.sequence.lines[index] ?? '';
-    this.fullLine = interpolateTokens(raw);
+    const normalized = normalizeLine(this.sequence.lines[index]);
+    this.fullLine = interpolateTokens(normalized.text);
+    this.currentLineExpression = normalized.expression;
     this.lineIndex = index;
     this.showingChoices = false;
     this.choicesEl.hidden = true;
@@ -344,7 +425,11 @@ export class DialogueBox {
     this.isTyping = true;
     this.advanceCaretEl.hidden = true;
     this.portraitWrapEl.classList.add('is-typing');
-    this.setExpression('talking');
+    this.setExpression(
+      this.currentLineExpression === 'neutral'
+        ? 'talking'
+        : this.currentLineExpression,
+    );
 
     this.typeTimer = window.setInterval(() => {
       this.revealedChars += 1;
@@ -354,7 +439,9 @@ export class DialogueBox {
       if (ch.trim().length > 0 && this.revealedChars % 2 === 1) {
         this.audio.playDialogueBlip();
         this.talkFlip = !this.talkFlip;
-        this.setExpression(this.talkFlip ? 'talking' : 'neutral');
+        this.setExpression(
+          this.talkFlip ? 'talking' : this.currentLineExpression,
+        );
       }
 
       if (this.revealedChars >= this.fullLine.length) {
@@ -416,7 +503,7 @@ export class DialogueBox {
     this.revealedChars = this.fullLine.length;
     this.renderVisibleText(this.fullLine);
     this.portraitWrapEl.classList.remove('is-typing');
-    this.setExpression('smile');
+    this.setExpression(this.currentLineExpression);
     this.advanceCaretEl.hidden = false;
   }
 

@@ -38,6 +38,8 @@ export interface SceneContext {
   openPanel(request: PanelRequest): void;
   /** True while any modal Panel overlay is open above the canvas. */
   isPanelOpen(): boolean;
+  /** True while the JRPG host DialogueBox overlay is open above the canvas. */
+  isDialogueOpen(): boolean;
   getHairVariant(): HairVariant;
   setHairVariant(variant: HairVariant): void;
 }

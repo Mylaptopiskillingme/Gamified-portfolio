@@ -5425,6 +5425,9 @@ body.is-playing {
 }
 
 .dialogue-box {
+  --dialogue-accent: var(--coral);
+  --dialogue-accent-light: var(--coral-light);
+  --dialogue-accent-ink: var(--ink);
   position: relative;
   width: min(860px, 100%);
   min-height: 158px;
@@ -5435,7 +5438,7 @@ body.is-playing {
   box-shadow:
     inset 2px 2px 0 var(--white),
     inset -2px -2px 0 var(--warm-wood),
-    6px 6px 0 var(--coral);
+    6px 6px 0 var(--dialogue-accent);
   outline: none;
 }
 
@@ -5454,21 +5457,21 @@ body.is-playing {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  background: var(--coral);
-  color: var(--ink);
+  background: var(--dialogue-accent);
+  color: var(--dialogue-accent-ink);
   border: 2px solid var(--ink);
   box-shadow:
-    inset 2px 2px 0 var(--coral-light),
+    inset 2px 2px 0 var(--dialogue-accent-light),
     3px 3px 0 var(--ink);
 }
 
 .dialogue-skip-btn {
   position: absolute;
-  top: -19px;
+  top: -22px;
   right: 16px;
-  min-width: 68px;
-  min-height: 36px;
-  padding: 4px 14px;
+  min-width: 72px;
+  min-height: 44px;
+  padding: 6px 16px;
   font-family: var(--font-heading);
   font-size: 14px;
   font-weight: 700;
@@ -5483,7 +5486,7 @@ body.is-playing {
 }
 
 .dialogue-skip-btn:hover {
-  background: var(--coral-light);
+  background: var(--dialogue-accent-light);
 }
 
 .dialogue-skip-btn:focus-visible {
@@ -5646,9 +5649,10 @@ body.is-playing {
 }
 
 .dialogue-counter {
-  font-family: var(--font-heading);
+  font-family: var(--font-body);
   font-size: 13px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: #36334a;
 }
 
@@ -5676,7 +5680,7 @@ body.is-playing {
   display: inline-block;
   font-family: var(--font-heading);
   font-size: 15px;
-  color: var(--coral-shadow);
+  color: var(--dialogue-accent);
   animation: dialogueCaretBob 620ms ease-in-out infinite;
 }
 
@@ -5741,4 +5745,16 @@ body.is-playing {
   .dialogue-hint-keys {
     display: none;
   }
+}
+
+.controls-replay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.controls-replay-btn {
+  min-height: 44px;
+  padding: 8px 16px;
 }

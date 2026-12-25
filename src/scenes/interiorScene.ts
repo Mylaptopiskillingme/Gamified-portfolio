@@ -477,8 +477,9 @@ export class InteriorScene implements Scene {
       this.doorMatRect.y,
     );
 
+    const hideLabels = this.ctx.isPanelOpen() || this.ctx.isDialogueOpen();
     const exitCx = Math.round(this.doorMatRect.x + this.doorMatRect.w / 2);
-    if (!this.ctx.isPanelOpen()) {
+    if (!hideLabels) {
       const exitW = measurePixelText('EXIT', { font: '4x5', scale: 1, spacing: 1 }).width;
       ctx.fillStyle = PALETTE.INK;
       ctx.fillRect(
@@ -582,8 +583,8 @@ export class InteriorScene implements Scene {
       item.draw();
     }
 
-    // 5. Interaction prompt bubbles on top (hidden while any modal panel is open)
-    if (!this.ctx.isPanelOpen()) {
+    // 5. Interaction prompt bubbles on top (hidden while any modal panel or dialogue is open)
+    if (!hideLabels) {
       const promptBounds = { minX: 4, maxX: this.roomWidth - 4 };
       for (const item of this.interactables) {
         item.renderPrompt(ctx, promptBounds);
@@ -617,7 +618,7 @@ export class InteriorScene implements Scene {
       this.drawHighlight(ctx, prop.spriteKey, prop.x, prop.y);
     }
 
-    if (!this.ctx.isPanelOpen()) {
+    if (!this.ctx.isPanelOpen() && !this.ctx.isDialogueOpen()) {
       this.drawPropPlaque(
         ctx,
         Math.round(prop.x + prop.width / 2),
@@ -716,7 +717,7 @@ export class InteriorScene implements Scene {
       }
     }
 
-    if (!this.ctx.isPanelOpen()) {
+    if (!this.ctx.isPanelOpen() && !this.ctx.isDialogueOpen()) {
       if (prop.numberBadge) {
         this.drawNumberBadge(
           ctx,

@@ -20,6 +20,7 @@ import logoBeartown from './assets/logos/beartown.png';
 import logoHandmadeTales from './assets/logos/handmade-tales.png';
 import logoMastered from './assets/logos/mastered.png';
 import logoThetaZero from './assets/logos/thetazero.png';
+import type { HouseSceneId } from './constants';
 
 export type AboutPropKind =
   | 'bookshelf'
@@ -253,14 +254,27 @@ export interface IntroChoice {
   readonly label: string;
 }
 
+export type DialogueLineEntry =
+  | string
+  | {
+      readonly text: string;
+      readonly expression?: IntroExpression;
+    };
+
+export interface HouseGreeting {
+  readonly lines: readonly DialogueLineEntry[];
+}
+
 export interface IntroContent {
   readonly speaker: string;
-  readonly lines: readonly string[];
+  readonly lines: readonly DialogueLineEntry[];
   readonly choices: readonly IntroChoice[];
 }
 
 export interface PortfolioContent {
   readonly intro: IntroContent;
+  /** First-visit host greetings keyed by house scene ID (1 object = 1 house greeting). */
+  readonly houseGreetings: Partial<Record<HouseSceneId, HouseGreeting>>;
   readonly about: AboutContent;
   /** Work experience entries rendered in the About Me "Quest Log" (1 object = 1 quest). */
   readonly quests: readonly QuestEntry[];
@@ -285,6 +299,27 @@ export const CONTENT: PortfolioContent = {
       "Well, that's it. Get exploring!",
     ],
     choices: [],
+  },
+  houseGreetings: {
+    about: {
+      lines: [
+        'Welcome to About Me! This is where you get to know the person behind the pixels.',
+        "Walk up to anything with a 'Press E' bubble to open a piece of my story: skills, experience and more.",
+      ],
+    },
+    work: {
+      lines: [
+        'Welcome to My Work! Every frame on these walls is a case study.',
+        'Walk up to one and press E for a quick preview. Each one links to the full story.',
+      ],
+    },
+    ai: {
+      lines: [
+        'Welcome to the workshop! This is how a design problem travels through my process, from first brief to final test.',
+        "Follow the numbered path from 1 to 6. At every stop you'll see what AI helps with, and what I always do myself.",
+        "Not sure how to read the colours? The '?' sign by the door explains it.",
+      ],
+    },
   },
   about: {
     name: 'Skandha Guhan',

@@ -473,13 +473,15 @@ export class VillageScene implements Scene {
     // Butterflies and drifting petals/leaves above props & grass
     this.ambient.renderAirEffects(ctx, this.ctx.assets, this.elapsed, viewRect);
 
-    // 3. Interaction prompt bubbles
-    for (const item of this.interactables) {
-      item.renderPrompt(ctx);
-    }
-    this.llamaInteractable.renderPrompt(ctx);
-    if (this.ctx.companions.getEquippedPet()) {
-      this.petInteractable.renderPrompt(ctx);
+    // 3. Interaction prompt bubbles (hidden while any panel or host dialogue is open)
+    if (!this.ctx.isPanelOpen() && !this.ctx.isDialogueOpen()) {
+      for (const item of this.interactables) {
+        item.renderPrompt(ctx);
+      }
+      this.llamaInteractable.renderPrompt(ctx);
+      if (this.ctx.companions.getEquippedPet()) {
+        this.petInteractable.renderPrompt(ctx);
+      }
     }
 
     ctx.restore();

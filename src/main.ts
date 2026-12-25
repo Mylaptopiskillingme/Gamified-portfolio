@@ -7,6 +7,7 @@
  */
 
 import './ui/styles.css';
+import { HOUSE_ACCENTS, HouseSceneId, SceneId } from './constants';
 import { CONTENT } from './content';
 import { Game } from './game';
 import { openUrlPip } from './ui/caseStudyPip';
@@ -53,7 +54,7 @@ async function bootstrap(): Promise<void> {
   document.body.classList.add('is-playing');
 
   const openFramerPortfolioPip = (): void => {
-    dialogue.close();
+    if (dialogue.isOpen()) dialogue.skip();
     panel.close();
     game.getAudio().playPanelOpen();
     openUrlPip({
@@ -64,7 +65,43 @@ async function bootstrap(): Promise<void> {
   };
 
   const INTRO_SEEN_KEY = 'skandha_portfolio_intro_seen';
+  const houseGreetingKey = (houseId: string): string => `greeted_${houseId}`;
   let introSeenThisSession = false;
+  const greetedHousesThisSession = new Set<string>();
+
+  // Dev-only URL flag (?resetGreetings=1) clears intro + house greeting flags for first-visit testing
+  let devBootScene: string | null = null;
+  let isInitialSceneBoot = true;
+  if (import.meta.env.DEV) {
+    const params = new URLSearchParams(window.location.search);
+    devBootScene = params.get('scene');
+    if (params.get('resetGreetings') === '1') {
+      introSeenThisSession = false;
+      greetedHousesThisSession.clear();
+      try {
+        window.localStorage.removeItem(INTRO_SEEN_KEY);
+        for (const houseId of Object.keys(CONTENT.houseGreetings)) {
+          window.localStorage.removeItem(houseGreetingKey(houseId));
+        }
+        const extraKeys: string[] = [];
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const k = window.localStorage.key(i);
+          if (k && k.startsWith('greeted_')) {
+            extraKeys.push(k);
+          }
+        }
+        for (const k of extraKeys) {
+          window.localStorage.removeItem(k);
+        }
+      } catch {
+        // Storage unavailable
+      }
+      params.delete('resetGreetings');
+      const query = params.toString();
+      const cleanUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', cleanUrl);
+    }
+  }
 
   const hasSeenIntro = (): boolean => {
     if (introSeenThisSession) return true;
@@ -84,8 +121,75 @@ async function bootstrap(): Promise<void> {
     }
   };
 
+  const hasGreetedHouse = (houseId: string): boolean => {
+    if (greetedHousesThisSession.has(houseId)) return true;
+    try {
+      return window.localStorage.getItem(houseGreetingKey(houseId)) === '1';
+    } catch {
+      return false;
+    }
+  };
+
+  const markHouseGreeted = (houseId: string): void => {
+    greetedHousesThisSession.add(houseId);
+    try {
+      window.localStorage.setItem(houseGreetingKey(houseId), '1');
+    } catch {
+      // Storage unavailable; session set still guarantees once-per-session
+    }
+  };
+
+  let pendingGreetingRaf: number | null = null;
+  let pendingGreetingTimer: number | null = null;
+
+  const cancelPendingDialogueTrigger = (): void => {
+    if (pendingGreetingRaf !== null) {
+      window.cancelAnimationFrame(pendingGreetingRaf);
+      pendingGreetingRaf = null;
+    }
+    if (pendingGreetingTimer !== null) {
+      window.clearTimeout(pendingGreetingTimer);
+      pendingGreetingTimer = null;
+    }
+  };
+
+  const scheduleAfterIrisComplete = (
+    expectedScene: SceneId,
+    delayMs: number,
+    callback: () => void,
+  ): void => {
+    cancelPendingDialogueTrigger();
+    const waitUntilIrisIdle = (): void => {
+      if (game.getCurrentSceneId() !== expectedScene) {
+        pendingGreetingRaf = null;
+        return;
+      }
+      if (game.isTransitioning()) {
+        pendingGreetingRaf = window.requestAnimationFrame(waitUntilIrisIdle);
+        return;
+      }
+      pendingGreetingRaf = null;
+      pendingGreetingTimer = window.setTimeout(() => {
+        pendingGreetingTimer = null;
+        if (
+          game.getCurrentSceneId() !== expectedScene ||
+          game.isTransitioning() ||
+          panel.isOpen() ||
+          dialogue.isOpen() ||
+          isClassicMode
+        ) {
+          return;
+        }
+        callback();
+      }, delayMs);
+    };
+    pendingGreetingRaf = window.requestAnimationFrame(waitUntilIrisIdle);
+  };
+
   const openIntroDialogue = (): void => {
-    if (panel.isOpen() || isClassicMode) return;
+    if (panel.isOpen() || dialogue.isOpen() || game.isTransitioning() || isClassicMode) {
+      return;
+    }
     markIntroSeen();
     dialogue.open({
       speaker: CONTENT.intro.speaker,
@@ -99,21 +203,61 @@ async function bootstrap(): Promise<void> {
     });
   };
 
+  const openHouseGreeting = (houseId: HouseSceneId): void => {
+    const greeting = CONTENT.houseGreetings[houseId];
+    if (!greeting || greeting.lines.length === 0) return;
+    if (panel.isOpen() || dialogue.isOpen() || game.isTransitioning() || isClassicMode) {
+      return;
+    }
+    dialogue.open({
+      speaker: CONTENT.intro.speaker,
+      lines: greeting.lines,
+      accentColor: HOUSE_ACCENTS[houseId],
+      onComplete: () => {
+        markHouseGreeted(houseId);
+      },
+      onSkip: () => {
+        markHouseGreeted(houseId);
+      },
+    });
+  };
+
   const game = new Game(canvas, {
     onSceneChange: (sceneId) => {
+      cancelPendingDialogueTrigger();
       hud.setScene(sceneId);
       touchControls.setScene(sceneId);
       if (titleActionsEl) {
         titleActionsEl.hidden = sceneId !== 'title';
       }
+
+      const isBootScene = isInitialSceneBoot;
+      isInitialSceneBoot = false;
+
       if (sceneId === 'village' && !hasSeenIntro()) {
-        markIntroSeen();
-        window.setTimeout(() => {
-          openIntroDialogue();
-        }, 220);
+        scheduleAfterIrisComplete('village', 300, () => {
+          if (!hasSeenIntro()) {
+            openIntroDialogue();
+          }
+        });
+        return;
+      }
+
+      const houseGreeting = CONTENT.houseGreetings[sceneId as HouseSceneId];
+      if (houseGreeting && !hasGreetedHouse(sceneId)) {
+        const allowBeforeIntro =
+          import.meta.env.DEV && isBootScene && devBootScene === sceneId;
+        if (hasSeenIntro() || allowBeforeIntro) {
+          scheduleAfterIrisComplete(sceneId, 300, () => {
+            if (!hasGreetedHouse(sceneId)) {
+              openHouseGreeting(sceneId as HouseSceneId);
+            }
+          });
+        }
       }
     },
     onOpenPanel: (request) => {
+      cancelPendingDialogueTrigger();
       game.getAudio().playPanelOpen();
       panel.open(request);
     },
@@ -149,6 +293,7 @@ async function bootstrap(): Promise<void> {
     const isDialogueOpen = dialogue.isOpen();
     const paused = isClassicMode || isPanelOpen || isDialogueOpen;
     game.setPanelOpen(isPanelOpen);
+    game.setDialogueOpen(isDialogueOpen);
     game.setPaused(paused);
     touchControls.setPaused(paused);
     game.getAudio().setPanelDuck(isPanelOpen || isDialogueOpen);
@@ -191,6 +336,19 @@ async function bootstrap(): Promise<void> {
         panel.close();
         window.setTimeout(() => {
           openIntroDialogue();
+        }, 180);
+      },
+      canReplayGreeting: () => {
+        const sceneId = game.getCurrentSceneId();
+        const greeting = CONTENT.houseGreetings[sceneId as HouseSceneId];
+        return Boolean(greeting && greeting.lines.length > 0);
+      },
+      onReplayGreeting: () => {
+        const sceneId = game.getCurrentSceneId() as HouseSceneId;
+        if (!CONTENT.houseGreetings[sceneId]) return;
+        panel.close();
+        window.setTimeout(() => {
+          openHouseGreeting(sceneId);
         }, 180);
       },
     },
@@ -241,19 +399,26 @@ async function bootstrap(): Promise<void> {
     game.getAudio(),
     {
       onReturnHome: () => {
+        cancelPendingDialogueTrigger();
+        if (dialogue.isOpen()) dialogue.skip();
         panel.close();
         game.returnToTitle();
         canvas.focus();
       },
       onOpenHelp: () => {
+        cancelPendingDialogueTrigger();
+        if (dialogue.isOpen()) dialogue.skip();
         game.getAudio().playPanelOpen();
         panel.open({ kind: 'controls' });
       },
       onOpenClassic: () => {
+        cancelPendingDialogueTrigger();
         openFramerPortfolioPip();
       },
       onOpenContact: () => {
         if (contactSection) {
+          cancelPendingDialogueTrigger();
+          if (dialogue.isOpen()) dialogue.skip();
           game.getAudio().playPanelOpen();
           panel.open({ kind: 'about', section: contactSection });
         }

@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Handmade Tales | Brand &amp; Website Redesign Case Study</title>
+  <meta name="description" content="A 5-month brand identity and Shopify e-commerce website redesign for Handmade Tales, balancing artisan storytelling with conversion." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400;500;600&family=Inknut+Antiqua:wght@500;600;700&family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to case study</a>
+
+  <!-- Top Sticky Navigation Bar -->
+  <header class="ht-top">
+    <div class="ht-top__inner">
+      <div class="ht-top__left">
+        <a class="ht-back" href="../../" aria-label="Back to portfolio">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M10 12.5L5.5 8L10 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Portfolio</span>
+        </a>
+        <span class="ht-top__sep" aria-hidden="true">/</span>
+        <span class="ht-top__crumb">Handmade Tales</span>
+        <span class="ht-top__badge">Case Study</span>
+      </div>
+
+      <nav class="ht-top__links" aria-label="Quick navigation">
+        <a href="#audit">Audit</a>
+        <a href="#brand">Brand</a>
+        <a href="#architecture">Wireframes</a>
+        <a href="#redesign" class="ht-top__cta">Final Redesign</a>
+      </nav>
+    </div>
+    <div class="ht-progress" aria-hidden="true">
+      <div class="ht-progress__bar" id="scroll-progress"></div>
+    </div>
+  </header>
+
+  <!-- Split Editorial Shell: Sticky Left Chapter Rail + Main Content -->
+  <div class="cs-shell">
+    <aside class="cs-rail" aria-label="Case study chapters">
+      <div class="cs-rail__sticky">
+        <p class="eyebrow cs-rail__label">Chapters</p>
+        <ol class="cs-toc" id="toc-list">
+          <li><a href="#overview" class="toc-link is-active" data-section="overview"><span class="toc-num">01</span><span class="toc-title">Overview</span></a></li>
+          <li><a href="#audit" class="toc-link" data-section="audit"><span class="toc-num">02</span><span class="toc-title">The audit</span></a></li>
+          <li><a href="#brand" class="toc-link" data-section="brand"><span class="toc-num">03</span><span class="toc-title">Brand &amp; strategy</span></a></li>
+          <li><a href="#architecture" class="toc-link" data-section="architecture"><span class="toc-num">04</span><span class="toc-title">Architecture</span></a></li>
+          <li><a href="#redesign" class="toc-link" data-section="redesign"><span class="toc-num">05</span><span class="toc-title">The redesign</span></a></li>
+          <li><a href="#reflection" class="toc-link" data-section="reflection"><span class="toc-num">06</span><span class="toc-title">Reflection</span></a></li>
+        </ol>
+      </div>
+    </aside>
+
+    <main class="cs-main" id="main-content">
+
+      <!-- =========================================================
+           01. OVERVIEW
+           ========================================================= -->
+      <section class="cs-section cs-hero-section" id="overview" aria-labelledby="h-overview">
+        <div class="cs-beat">
+          <div class="hero-head">
+            <div class="hero-title-col">
+              <div class="marker-stamp">
+                <svg class="marker-doodle marker-doodle--spark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 3V8M4 9L8 11M19 6L16 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+                <span class="marker-stamp__brush">Handmade Tales</span>
+                <span class="marker-stamp__pill">5-month internship</span>
+              </div>
+              <h1 id="h-overview" class="hero-h1">
+                <span class="seg-mut">Redesigning an artisan craft marketplace to</span>
+                <span class="m-hl">balance heritage storytelling</span>
+                <span class="seg-ink">with real conversion.</span>
+              </h1>
+            </div>
+            <p class="hero-sub">
+              A complete brand identity and Shopify storefront redesign connecting modern homes with traditional Indian artforms while supporting fair-trade artisan communities.
+            </p>
+            <div class="hero-actions">
+              <a
+                href="https://shophandmadetales.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hero-live-pill"
+              >
+                <span class="hero-live-dot" aria-hidden="true"></span>
+                <span>Try the live site yourself</span>
+                <svg class="hero-live-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M4.5 11.5L11.5 4.5M11.5 4.5H5.5M11.5 4.5V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </a>
+            </div>
+          </div>
+
+          <figure class="media-frame hero-cover">
+            <img
+              src="assets/new-hero.jpg"
+              alt="Redesigned Handmade Tales homepage hero featuring pottery craftsmanship, clear olive typography, and curated craft imagery"
+              data-lightbox
+              data-caption="Redesigned Handmade Tales hero section with clear brand positioning and curated craft photography."
+            />
+          </figure>
+
+          <dl class="meta-strip">
+            <div class="meta-item">
+              <dt>Role</dt>
+              <dd>Brand &amp; Web Design Intern</dd>
+            </div>
+            <div class="meta-item">
+              <dt>Duration</dt>
+              <dd>5 Months</dd>
+            </div>
+            <div class="meta-item">
+              <dt>Platform</dt>
+              <dd>Shopify (Live Storefront)</dd>
+            </div>
+            <div class="meta-item">
+              <dt>Tools</dt>
+              <dd>Figma, Shopify, AI Suite (for vibe coding)</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Goal Banner + Who Are They -->
+        <div class="cs-beat cs-beat--compact">
+          <div class="goal-banner">
+            <span class="eyebrow goal-banner__eyebrow">The Mission</span>
+            <p class="goal-banner__text">
+              Translate the founders' vision into a <span class="m-hl">scalable, story-first storefront</span> that grows Handmade Tales' digital footprint without losing the warmth of the artisans behind every piece.
+            </p>
+          </div>
+
+          <div class="split-intro">
+            <div class="split-intro__copy">
+              <p class="eyebrow">01 · Context</p>
+              <h2 class="h2-sm">Who are Handmade Tales?</h2>
+              <p class="body-copy">
+                Handmade Tales is an e-commerce platform <span class="m-hl m-hl--yellow">connecting consumers directly with artisans</span>, delivering high-quality handmade decor, serveware, and folk art while promoting fair trade and sustaining traditional craft communities.
+              </p>
+              <div class="sticky-note">
+                <strong>Design belief</strong>
+                "A website is the identity of any brand. Given the honor to create it is a privilege like no other."
+              </div>
+            </div>
+            <div class="artisan-trio">
+              <div class="artisan-card">
+                <img src="assets/artisan-potter.jpg" alt="Artisan shaping a terracotta vessel on a pottery wheel" data-lightbox data-caption="Terracotta craft: hands shaping raw clay on the wheel." class="img-bleed-crop" />
+              </div>
+              <div class="artisan-card">
+                <img src="assets/artisan-paint.jpg" alt="Folk artist hand-painting traditional motifs onto terracotta pots" data-lightbox data-caption="Hand-painted folk storytelling on terracotta vessels." />
+              </div>
+              <div class="artisan-card">
+                <img src="assets/artisan-weaver.jpg" alt="Master weaver working at a handloom" data-lightbox data-caption="Traditional handloom weaving, a craft passed across generations." class="img-bleed-crop" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           02. THE AUDIT (OLD WEBSITE PROBLEMS)
+           ========================================================= -->
+      <section class="cs-section cs-section--blush" id="audit" aria-labelledby="h-audit">
+        <div class="cs-beat">
+          <div class="section-head">
+            <div>
+              <div class="marker-stamp marker-stamp--peach">
+                <span class="marker-stamp__brush">The UX Audit</span>
+                <span class="marker-stamp__pill">what broke first</span>
+              </div>
+              <h2 id="h-audit" class="h2">
+                <span class="seg-mut">Before designing anything new, I mapped</span>
+                <span class="seg-ink">where the old site <span class="m-hl">lost trust and flow.</span></span>
+              </h2>
+            </div>
+            <p class="body-copy">
+              Pick a page below and hover or click any numbered finding to spotlight the exact friction point on the original website.
+            </p>
+          </div>
+
+          <!-- Interactive Tabbed Heuristic Audit -->
+          <div class="audit-module">
+            <div class="pill-tabs" role="tablist" aria-label="Audited website sections">
+              <button type="button" class="pill-tab is-active" role="tab" aria-selected="true" aria-controls="audit-hero" data-audit-tab="hero">Hero Section</button>
+              <button type="button" class="pill-tab" role="tab" aria-selected="false" aria-controls="audit-homepage" data-audit-tab="homepage">Homepage</button>
+              <button type="button" class="pill-tab" role="tab" aria-selected="false" aria-controls="audit-collections" data-audit-tab="collections">Collections</button>
+              <button type="button" class="pill-tab" role="tab" aria-selected="false" aria-controls="audit-product" data-audit-tab="product">Product Page</button>
+            </div>
+
+            <!-- Panel 1: Hero Section -->
+            <div class="audit-panel is-active" id="audit-hero" role="tabpanel" data-audit-panel="hero">
+              <div class="audit-findings">
+                <p class="audit-findings__meta">3 friction points · Original Hero</p>
+                <ol class="finding-list">
+                  <li class="finding-item is-active" data-pin-target="hero-1" tabindex="0">
+                    <span class="pin-badge">1</span>
+                    <div>
+                      <h3>Low-contrast, undersized navigation</h3>
+                      <p>Top navigation links were too small with weak contrast, making primary categories hard to scan at a glance.</p>
+                    </div>
+                  </li>
+                  <li class="finding-item" data-pin-target="hero-2" tabindex="0">
+                    <span class="pin-badge">2</span>
+                    <div>
+                      <h3>Illegible sale overlay</h3>
+                      <p>Thin script copy ("Monsoon Sale is live") sat directly over a busy, unmasked photograph with no contrast layer.</p>
+                    </div>
+                  </li>
+                  <li class="finding-item" data-pin-target="hero-3" tabindex="0">
+                    <span class="pin-badge">3</span>
+                    <div>
+                      <h3>Weak CTA fails Von Restorff &amp; Fitts's Law</h3>
+                      <p>The pale "SHOP SALE" button blended into the white canvas and was too small to invite confident clicks.</p>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+              <div class="browser-frame">
+                <div class="browser-bar">
+                  <span class="b-dot"></span><span class="b-dot"></span><span class="b-dot"></span>
+                  <span class="browser-url">handmadetales.com · Original Hero</span>
+                </div>
+                <div class="audit-canvas">
+                  <img src="assets/old-hero.jpg" alt="Original Handmade Tales hero section showing low contrast nav, cursive sale text, and small CTA" data-lightbox data-caption="Original Hero Section: low-contrast navigation, cursive overlay text, and undersized CTA." />
+                  <button type="button" class="audit-pin is-active" data-pin="hero-1" style="top: 7%; left: 48%;" aria-label="Finding 1: Navigation">1</button>
+                  <button type="button" class="audit-pin" data-pin="hero-2" style="top: 56%; left: 76%;" aria-label="Finding 2: Sale text">2</button>
+                  <button type="button" class="audit-pin" data-pin="hero-3" style="top: 90%; left: 50%;" aria-label="Finding 3: Weak CTA">3</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 2: Homepage -->
+            <div class="audit-panel" id="audit-homepage" role="tabpanel" data-audit-panel="homepage" hidden>
+              <div class="audit-findings">
+                <p class="audit-findings__meta">3 friction points · Original Homepage</p>
+                <ol class="finding-list">
+                  <li class="finding-item is-active" data-pin-target="home-1" tabindex="0">
+                    <span class="pin-badge">1</span>
+                    <div>
+                      <h3>No narrative story flow</h3>
+                      <p>Sections felt static and disconnected, making it hard to read or empathize with the craft behind the products.</p>
+                    </div>
+                  </li>
+                  <li class="finding-item" data-pin-target="home-2" tabindex="0">
+                    <span class="pin-badge">2</span>
+                    <div>
+                      <h3>Misaligned product rows &amp; clipped prices</h3>
+                      <p>"Our Most Cherished Creations" had inconsistent aspect ratios, misaligned cards, and carousel arrows overlapping prices.</p>
+                    </div>
+                  </li>
+                  <li class="finding-item" data-pin-target="home-3" tabindex="0">
+                    <span class="pin-badge">3</span>
+                    <div>
+                      <h3>Non-clickable look &amp; weak Vision CTA</h3>
+                      <p>Explore tiles lacked clear CTAs or interactive cues, and the Vision section button looked flat and low-energy.</p>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+              <div class="browser-frame">
+                <div class="browser-bar">
+                  <span class="b-dot"></span><span class="b-dot"></span><span class="b-dot"></span>
+                  <span class="browser-url">handmadetales.com · Original Homepage Sections</span>
+                </div>
+                <div class="audit-canvas audit-canvas--stack">
+                  <div class="audit-stack-img">
+                    <img src="assets/old-home-masks.jpg" alt="Original Cherial Masks banner with cursive font" data-lightbox data-caption="Original Homepage: disconnected static banners with cursive typography." />
+                    <button type="button" class="audit-pin is-active" data-pin="home-1" style="top: 32%; left: 22%;" aria-label="Finding 1: Story flow">1</button>
+                    <button type="button" class="audit-pin" data-pin="home-3" style="top: 64%; left: 50%;" aria-label="Finding 3: Weak CTA">3</button>
+                  </div>
+                  <div class="audit-stack-img">
+                    <img src="assets/old-home-cherished.jpg" alt="Original Most Cherished Creations row showing misaligned card heights and overlapping arrow" data-lightbox data-caption="Original Homepage: misaligned product card heights and carousel arrow overlapping price." />
+                    <button type="button" class="audit-pin" data-pin="home-2" style="top: 72%; left: 82%;" aria-label="Finding 2: Misaligned cards">2</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 3: Collections -->
+            <div class="audit-panel" id="audit-collections" role="tabpanel" data-audit-panel="collections" hidden>
+              <div class="audit-findings">
+                <p class="audit-findings__meta">3 friction points · Collections &amp; Category Pages</p>
+                <ol class="finding-list">
+                  <li class="finding-item is-active" data-pin-target="col-1" tabindex="0">
+                    <span class="pin-badge">1</span>
+                    <div>
+                      <h3>Bulky, misaligned collection cards</h3>
+                      <p>Inconsistent image aspect ratios pushed "DISCOVER THE CRAFT" buttons to uneven heights across every row.</p>
+                    </div>
+                  </li>
+                  <li class="finding-item" data-pin-target="col-2" tabindex="0">
+                    <span class="pin-badge">2</span>
+                    <div>
+                      <h3>Wasted real estate on category headers</h3>
+                      <p>Category pages like Kondapalli left massive empty white space beside the thumbnail with missing artform context.</p>
+                    </div>
+                  </li>
+                  <li class="finding-item" data-pin-target="col-3" tabindex="0">
+                    <span class="pin-badge">3</span>
+                    <div>
+                      <h3>No product-level CTAs or grid alignment</h3>
+                      <p>Product cards varied wildly between landscape and portrait crops and offered no clear call-to-action.</p>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+              <div class="browser-frame">
+                <div class="browser-bar">
+                  <span class="b-dot"></span><span class="b-dot"></span><span class="b-dot"></span>
+                  <span class="browser-url">handmadetales.com/collections · Original</span>
+                </div>
+                <div class="audit-canvas audit-canvas--stack">
+                  <div class="audit-stack-img">
+                    <img src="assets/old-collections.jpg" alt="Original collections grid with uneven card heights and heavy black buttons" data-lightbox data-caption="Original Collections page: uneven image crops and bulky misaligned buttons." />
+                    <button type="button" class="audit-pin is-active" data-pin="col-1" style="top: 56%; left: 60%;" aria-label="Finding 1: Misaligned cards">1</button>
+                  </div>
+                  <div class="audit-stack-img">
+                    <img src="assets/old-kondapalli.jpg" alt="Original Kondapalli collection page with uneven portrait and landscape product photos" data-lightbox data-caption="Original Kondapalli category: mixed portrait and landscape crops with missing CTAs." />
+                    <button type="button" class="audit-pin" data-pin="col-2" style="top: 18%; left: 55%;" aria-label="Finding 2: Wasted space">2</button>
+                    <button type="button" class="audit-pin" data-pin="col-3" style="top: 66%; left: 36%;" aria-label="Finding 3: No alignment or CTA">3</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 4: Product Page -->
+            <div class="audit-panel" id="audit-product" role="tabpanel" data-audit-panel="product" hidden>
+              <div class="audit-findings">
+                <p class="audit-findings__meta">3 friction points · Original Product Detail Page</p>
+                <ol class="finding-list">
+                  <li class="finding-item is-active" data-pin-target="pdp-1" tabindex="0">
+                    <span class="pin-badge">1</span>
+                    <div>
+                      <h3>Crude imagery &amp; cramped thumbnails</h3>
+                      <p>Unrefined product framing failed to communicate the handmade value or justify artisan pricing.</p>
+                    </div>
+                  </li>
+                  <li class="finding-item" data-pin-target="pdp-2" tabindex="0">
+                    <span class="pin-badge">2</span>
+                    <div>
+                      <h3>Competing CTAs &amp; empty mid-column</h3>
+                      <p>Competing "Add To Cart" and purple "Buy with Shop" buttons sat above empty grey placeholders and excessive whitespace.</p>
+                    </div>
+                  </li>
+                  <li class="finding-item" data-pin-target="pdp-3" tabindex="0">
+                    <span class="pin-badge">3</span>
+                    <div>
+                      <h3>Dry, story-less product descriptions</h3>
+                      <p>Craft history was buried in dense, unformatted paragraphs at the bottom, leaving shoppers with no emotional connection.</p>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+              <div class="browser-frame">
+                <div class="browser-bar">
+                  <span class="b-dot"></span><span class="b-dot"></span><span class="b-dot"></span>
+                  <span class="browser-url">handmadetales.com/products/dasavatharam · Original</span>
+                </div>
+                <div class="audit-canvas audit-canvas--stack">
+                  <div class="audit-stack-img">
+                    <img src="assets/old-product-top.jpg" alt="Original product page top showing competing CTAs and empty space" data-lightbox data-caption="Original Product Page (top): crude imagery, competing CTAs, and minimal structured info." />
+                    <button type="button" class="audit-pin is-active" data-pin="pdp-1" style="top: 52%; left: 26%;" aria-label="Finding 1: Crude imagery">1</button>
+                    <button type="button" class="audit-pin" data-pin="pdp-2" style="top: 66%; left: 72%;" aria-label="Finding 2: Competing CTAs">2</button>
+                  </div>
+                  <div class="audit-stack-img">
+                    <img src="assets/old-product-bottom.jpg" alt="Original product page bottom showing dry unformatted text" data-lightbox data-caption="Original Product Page (bottom): dry craft description hidden below empty reviews." />
+                    <button type="button" class="audit-pin" data-pin="pdp-3" style="top: 86%; left: 48%;" aria-label="Finding 3: Dry text">3</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Diagram 1: UX Diagnosis -> Principle -> Fix Map -->
+          <div class="diagram-card">
+            <div class="diagram-card__head">
+              <h3 class="diagram-card__title">How each UX problem mapped to a concrete design fix</h3>
+              <span class="diagram-tag">Diagnostic Map</span>
+            </div>
+            <div class="diag-matrix">
+              <div class="diag-col">
+                <div class="diag-box diag-box--pain"><strong>Pain Point</strong>Pale hero button &amp; low-contrast nav links</div>
+                <div class="diag-arrow" aria-hidden="true">↓</div>
+                <div class="diag-box diag-box--law"><strong>UX Principle</strong>Von Restorff Effect &amp; Fitts's Law</div>
+                <div class="diag-arrow" aria-hidden="true">↓</div>
+                <div class="diag-box diag-box--fix"><strong>Redesign Fix</strong>Dark olive top bar + bold pill primary CTA</div>
+              </div>
+              <div class="diag-col">
+                <div class="diag-box diag-box--pain"><strong>Pain Point</strong>Static homepage with zero narrative arc</div>
+                <div class="diag-arrow" aria-hidden="true">↓</div>
+                <div class="diag-box diag-box--law"><strong>UX Principle</strong>Progressive Storytelling &amp; Pacing</div>
+                <div class="diag-arrow" aria-hidden="true">↓</div>
+                <div class="diag-box diag-box--fix"><strong>Redesign Fix</strong>Alternating story and product 8-step flow</div>
+              </div>
+              <div class="diag-col">
+                <div class="diag-box diag-box--pain"><strong>Pain Point</strong>Jagged collection heights &amp; bulky buttons</div>
+                <div class="diag-arrow" aria-hidden="true">↓</div>
+                <div class="diag-box diag-box--law"><strong>UX Principle</strong>Law of Uniform Connectedness</div>
+                <div class="diag-arrow" aria-hidden="true">↓</div>
+                <div class="diag-box diag-box--fix"><strong>Redesign Fix</strong>Unified rounded craft tiles with full-card tap</div>
+              </div>
+              <div class="diag-col">
+                <div class="diag-box diag-box--pain"><strong>Pain Point</strong>Dry product copy buried at page bottom</div>
+                <div class="diag-arrow" aria-hidden="true">↓</div>
+                <div class="diag-box diag-box--law"><strong>UX Principle</strong>Progressive Disclosure</div>
+                <div class="diag-arrow" aria-hidden="true">↓</div>
+                <div class="diag-box diag-box--fix"><strong>Redesign Fix</strong>Collapsible "History" drawer next to buy box</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           03. BRAND IDENTITY & STRATEGY
+           ========================================================= -->
+      <section class="cs-section cs-section--sage" id="brand" aria-labelledby="h-brand">
+        <div class="cs-beat">
+          <div class="section-head">
+            <div>
+              <div class="marker-stamp marker-stamp--yellow">
+                <span class="marker-stamp__brush">Brand &amp; Strategy</span>
+                <span class="marker-stamp__pill">earth &amp; craft</span>
+              </div>
+              <h2 id="h-brand" class="h2">
+                <span class="seg-mut">Ground the identity in</span>
+                <span class="seg-ink"><span class="m-hl">earth, warmth,</span> and cultural restraint.</span>
+              </h2>
+            </div>
+            <p class="body-copy">
+              Brand identity is to a business what a well-chosen outfit is on a first date. It says who you are before a single word is read.
+            </p>
+          </div>
+
+          <!-- Stakeholder Requirements -->
+          <div class="req-block">
+            <p class="eyebrow">Stakeholder Requirements · What the founders needed</p>
+            <div class="req-grid">
+              <div class="req-card">
+                <div class="req-card__top">
+                  <span class="req-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                      <path d="M12 6.5C10.4 5.3 8.1 4.8 5.5 5C4.7 5.1 4 5.7 4 6.5V16.8C4 17.4 4.5 17.9 5.1 17.9C7.8 17.8 10.2 18.4 12 19.7M12 6.5C13.6 5.3 15.9 4.8 18.5 5C19.3 5.1 20 5.7 20 6.5V16.8C20 17.4 19.5 17.9 18.9 17.9C16.2 17.8 13.8 18.4 12 19.7M12 6.5V19.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <span class="req-num">01</span>
+                </div>
+                <h3>Tell a story</h3>
+                <p>Move beyond a generic catalog into an editorial narrative around Indian craft.</p>
+              </div>
+              <div class="req-card">
+                <div class="req-card__top">
+                  <span class="req-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                      <circle cx="15.5" cy="8.5" r="3.5" stroke="currentColor" stroke-width="1.8"/>
+                      <path d="M12.5 9.8L7.2 14.3C6.6 14.8 6.5 15.7 7.1 16.3L7.7 16.9C8.3 17.5 9.2 17.4 9.7 16.8L14.2 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path d="M7.5 16.8C6 18.2 6.4 20.5 8.8 20.3C10.8 20.1 12.2 18.6 14.2 19.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                  </span>
+                  <span class="req-num">02</span>
+                </div>
+                <h3>Voice artisan lives</h3>
+                <p>Spotlight the hands, communities, and heritage behind every artform.</p>
+              </div>
+              <div class="req-card">
+                <div class="req-card__top">
+                  <span class="req-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                      <path d="M12.5 5H7.5C5.8 5 4.5 6.3 4.5 8V16.5C4.5 18.2 5.8 19.5 7.5 19.5H16C17.7 19.5 19 18.2 19 16.5V11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                      <path d="M19.5 4.5L11.5 12.5M19.5 4.5H15M19.5 4.5V9M11.5 12.5H15.5M11.5 12.5V8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <span class="req-num">03</span>
+                </div>
+                <h3>Scalable system</h3>
+                <p>Allow founders to add inventory and new collections without breaking layout.</p>
+              </div>
+              <div class="req-card">
+                <div class="req-card__top">
+                  <span class="req-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                      <rect x="4" y="5" width="16" height="12.5" rx="2.2" stroke="currentColor" stroke-width="1.8"/>
+                      <path d="M8.5 8.5H16.5V13.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                      <circle cx="9.8" cy="12.5" r="2.2" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+                      <path d="M6.2 19.2C6.8 16.9 8.1 16 9.8 16C11.5 16 12.8 16.9 13.4 19.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                  </span>
+                  <span class="req-num">04</span>
+                </div>
+                <h3>Educate buyers</h3>
+                <p>Explain the history and value of handmade pieces to build fair-trade trust.</p>
+              </div>
+              <div class="req-card">
+                <div class="req-card__top">
+                  <span class="req-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                      <path d="M5 5V19H18.5L5 5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                      <path d="M8 12.5V16H11.5L8 12.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                      <path d="M16 5.5H19V15.5L17.5 18L16 15.5V5.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <span class="req-num">05</span>
+                </div>
+                <h3>Design &amp; deploy</h3>
+                <p>Ship directly inside Shopify, not just static Figma screens.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Color Palette + Rationale -->
+          <div class="brand-grid">
+            <div class="brand-card">
+              <div class="brand-card__head">
+                <p class="eyebrow">Color System</p>
+                <span class="copy-hint" id="copy-status">Click any swatch to copy hex</span>
+              </div>
+
+              <div class="palette-bar" role="group" aria-label="Handmade Tales color palette">
+                <button type="button" class="swatch swatch--dark" style="--sw: #262610;" data-hex="#262610">
+                  <span class="swatch-role">Deep Earth</span>
+                  <span class="swatch-hex">#262610</span>
+                </button>
+                <button type="button" class="swatch swatch--dark is-primary" style="--sw: #484820;" data-hex="#484820">
+                  <span class="swatch-role">Primary</span>
+                  <span class="swatch-hex">#484820</span>
+                </button>
+                <button type="button" class="swatch swatch--dark" style="--sw: #979777;" data-hex="#979777">
+                  <span class="swatch-role">Muted Sage</span>
+                  <span class="swatch-hex">#979777</span>
+                </button>
+                <button type="button" class="swatch swatch--light is-secondary" style="--sw: #EBEBE6;" data-hex="#EBEBE6">
+                  <span class="swatch-role">Secondary</span>
+                  <span class="swatch-hex">#EBEBE6</span>
+                </button>
+              </div>
+
+              <ul class="rationale-list">
+                <li><strong>Establishes trust &amp; cultural richness</strong> without relying on loud heritage clichés.</li>
+                <li><strong>Distinct yet subtle,</strong> avoiding an overly commercial e-commerce feel.</li>
+                <li><strong>Low saturation</strong> ensures vibrant handmade product imagery takes visual priority.</li>
+                <li><strong>Enhances natural warmth</strong> of materials like terracotta, brass, and hand-painted wood.</li>
+                <li><strong>Clean, balanced canvas</strong> for calm, effortless browsing.</li>
+              </ul>
+            </div>
+
+            <!-- Live Typography Specimens -->
+            <div class="brand-card brand-card--type">
+              <p class="eyebrow">Typography Pairing</p>
+
+              <div class="type-specimen type-specimen--primary">
+                <div class="type-specimen__meta">
+                  <span class="type-tag">Primary · Display</span>
+                  <span class="type-uses">H1 · Headings · Bold</span>
+                </div>
+                <p class="type-sample-inknut">Inknut Antiqua</p>
+                <p class="type-chars-inknut">Aa Bb Cc · 1 2 3</p>
+              </div>
+
+              <div class="type-specimen type-specimen--secondary">
+                <div class="type-specimen__meta">
+                  <span class="type-tag">Secondary · UI &amp; Body</span>
+                  <span class="type-uses">Descriptions · Body · Regular</span>
+                </div>
+                <p class="type-sample-funnel">Funnel Display</p>
+                <p class="type-chars-funnel">Aa Bb Cc · 1 2 3</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Diagram 2: The Shopify Constraint Pipeline -->
+          <div class="constraint-band">
+            <div class="constraint-band__head">
+              <span class="eyebrow constraint-badge">The Catch · Platform Constraint</span>
+              <h3>Built on Shopify for founder-friendly content management</h3>
+              <p>
+                To keep inventory updates and scaling effortless for the founders, the entire redesign had to live inside Shopify's theme architecture, which shaped both layout structure and interaction decisions.
+              </p>
+            </div>
+            <ol class="pipeline-diagram">
+              <li class="pipeline-node"><span class="step-num">STEP 01</span><strong>Understand platform</strong><span>Audit Shopify Liquid sections &amp; native theme blocks</span></li>
+              <li class="pipeline-node"><span class="step-num">STEP 02</span><strong>Identify constraints</strong><span>Map grid, media aspect, and accordion limits early</span></li>
+              <li class="pipeline-node"><span class="step-num">STEP 03</span><strong>Adaptive design</strong><span>Craft modular components that flex with new inventory</span></li>
+              <li class="pipeline-node"><span class="step-num">STEP 04</span><strong>Implement live</strong><span>Build, style, and deploy directly on Shopify</span></li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           04. ARCHITECTURE & WIREFRAMES
+           ========================================================= -->
+      <section class="cs-section cs-section--warm" id="architecture" aria-labelledby="h-arch">
+        <div class="cs-beat">
+          <div class="section-head">
+            <div>
+              <div class="marker-stamp">
+                <svg class="marker-doodle marker-doodle--arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 19C6 12 10 9 18 9M18 9L14 5M18 9L14 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="marker-stamp__brush">Behind the Flow</span>
+                <span class="marker-stamp__pill">story + conversion</span>
+              </div>
+              <h2 id="h-arch" class="h2">
+                <span class="seg-mut">Rebuilding the homepage into an</span>
+                <span class="seg-ink"><span class="m-hl m-hl--yellow">8-step story and product</span> rhythm.</span>
+              </h2>
+            </div>
+            <p class="body-copy">
+              The homepage shapes first impressions, builds trust, and decides whether visitors stay or leave. I restructured the flow to introduce products early while weaving artisan stories throughout.
+            </p>
+          </div>
+
+          <!-- Diagram 3: Story vs Conversion Rhythm Wave -->
+          <div class="rhythm-diagram">
+            <div class="diagram-card__head">
+              <h3 class="diagram-card__title">Homepage Rhythm Diagram: alternating conversion &amp; craft emotion</h3>
+              <div class="rhythm-legend">
+                <span class="legend-item"><span class="legend-dot legend-dot--anchor"></span>Anchor</span>
+                <span class="legend-item"><span class="legend-dot legend-dot--shop"></span>Shop / Conversion</span>
+                <span class="legend-item"><span class="legend-dot legend-dot--story"></span>Artisan Story</span>
+              </div>
+            </div>
+            <div class="rhythm-track" role="img" aria-label="8-step homepage rhythm alternating between brand anchor, early product conversion, story sections, and artisan heritage">
+              <div class="rhythm-node">
+                <div class="rhythm-bar rhythm-bar--peak">Hook</div>
+                <span class="rhythm-name">Hero</span>
+                <span class="rhythm-step">01</span>
+              </div>
+              <div class="rhythm-node">
+                <div class="rhythm-bar rhythm-bar--shop">Shop</div>
+                <span class="rhythm-name">Favorites</span>
+                <span class="rhythm-step">02</span>
+              </div>
+              <div class="rhythm-node">
+                <div class="rhythm-bar rhythm-bar--story">Story</div>
+                <span class="rhythm-name">About</span>
+                <span class="rhythm-step">03</span>
+              </div>
+              <div class="rhythm-node">
+                <div class="rhythm-bar rhythm-bar--shop">Shop</div>
+                <span class="rhythm-name">Explore</span>
+                <span class="rhythm-step">04</span>
+              </div>
+              <div class="rhythm-node">
+                <div class="rhythm-bar rhythm-bar--story">Story</div>
+                <span class="rhythm-name">Mission</span>
+                <span class="rhythm-step">05</span>
+              </div>
+              <div class="rhythm-node">
+                <div class="rhythm-bar rhythm-bar--story">Depth</div>
+                <span class="rhythm-name">Artisans</span>
+                <span class="rhythm-step">06</span>
+              </div>
+              <div class="rhythm-node">
+                <div class="rhythm-bar rhythm-bar--story">Culture</div>
+                <span class="rhythm-name">Blogs</span>
+                <span class="rhythm-step">07</span>
+              </div>
+              <div class="rhythm-node">
+                <div class="rhythm-bar rhythm-bar--anchor">Close</div>
+                <span class="rhythm-name">Footer</span>
+                <span class="rhythm-step">08</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Before vs After IA Comparison -->
+          <div class="ia-compare">
+            <div class="ia-col ia-col--old">
+              <div class="ia-col__head">
+                <span class="status-pill">Before</span>
+                <span class="ia-col__sub">Disconnected &amp; sale-heavy</span>
+              </div>
+              <ol class="ia-nodes ia-nodes--old">
+                <li>Monsoon Sale Banner <em>(No brand intro)</em></li>
+                <li>Static Craft Slider <em>(No context)</em></li>
+                <li>Generic Quote Block</li>
+                <li>Misaligned Explore Grid <em>(No CTAs)</em></li>
+                <li>Vision Blur + Uneven Products</li>
+              </ol>
+            </div>
+
+            <div class="ia-col ia-col--new">
+              <div class="ia-col__head">
+                <span class="status-pill status-pill--accent">After · New Flow</span>
+                <span class="ia-col__sub">Balanced story and product progression</span>
+              </div>
+              <ol class="ia-nodes ia-nodes--new">
+                <li><span>01</span>Hero Section</li>
+                <li class="is-hi"><span>02</span>Favorites <em>(Early conversion)</em></li>
+                <li><span>03</span>About</li>
+                <li class="is-hi"><span>04</span>Explore <em>(Visual shop entry)</em></li>
+                <li><span>05</span>Mission</li>
+                <li class="is-hi"><span>06</span>About the Artisans <em>(Depth)</em></li>
+                <li><span>07</span>Blogs</li>
+                <li><span>08</span>Footer</li>
+              </ol>
+            </div>
+          </div>
+
+          <ul class="benefit-pills">
+            <li>Introduces products early to boost conversion</li>
+            <li>Alternating story and product rhythm</li>
+            <li>Clearer, higher-contrast CTAs</li>
+            <li>Dedicated artisan story depth</li>
+            <li>Avoids overwhelming users with clutter</li>
+          </ul>
+        </div>
+
+        <!-- Wireframe Explorations -->
+        <div class="cs-beat cs-beat--compact">
+          <div class="wf-header">
+            <div>
+              <p class="eyebrow">Low-Fidelity Explorations</p>
+              <h3 class="h3">Testing hierarchy before committing to pixels</h3>
+            </div>
+            <div class="pill-tabs" role="tablist" aria-label="Wireframe sets">
+              <button type="button" class="pill-tab is-active" role="tab" aria-selected="true" data-wf-tab="home">Homepage Explorations (4)</button>
+              <button type="button" class="pill-tab" role="tab" aria-selected="false" data-wf-tab="artisans">New Artisans Page</button>
+            </div>
+          </div>
+
+          <!-- Wireframes Tab 1: Homepage -->
+          <div class="wf-panel is-active" data-wf-panel="home">
+            <div class="wf-grid-4">
+              <figure class="wf-card">
+                <img src="assets/wf-home-1.jpg" alt="Low-fidelity homepage wireframe 1: centered banner above bold headline" data-lightbox data-caption="Homepage Exploration 01: full-width top media block with centered editorial headline." />
+                <figcaption>01 · Editorial top-bleed media</figcaption>
+              </figure>
+              <figure class="wf-card wf-card--selected">
+                <img src="assets/wf-home-2.jpg" alt="Low-fidelity homepage wireframe 2: four framing craft images around centered headline" data-lightbox data-caption="Homepage Exploration 02: framed gallery grid surrounding the core brand statement (selected direction)." />
+                <figcaption>02 · Framed gallery around statement (selected direction ★)</figcaption>
+              </figure>
+              <figure class="wf-card">
+                <img src="assets/wf-home-3.jpg" alt="Low-fidelity homepage wireframe 3: asymmetric left copy and right featured artform" data-lightbox data-caption="Homepage Exploration 03: asymmetric split highlighting a single featured artform." />
+                <figcaption>03 · Asymmetric split with spotlight card</figcaption>
+              </figure>
+              <figure class="wf-card">
+                <img src="assets/wf-home-4.jpg" alt="Low-fidelity homepage wireframe 4: brutalist full-bleed canvas with diagonal imagery" data-lightbox data-caption="Homepage Exploration 04: diagonal gallery layout with central CTA." />
+                <figcaption>04 · High-contrast diagonal composition</figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <!-- Wireframes Tab 2: New Artisans Page -->
+          <div class="wf-panel" data-wf-panel="artisans" hidden>
+            <div class="artisans-wf-split">
+              <div class="artisans-wf-copy">
+                <span class="status-pill status-pill--accent">Introducing a new page</span>
+                <h3>"The Unsung Heroes": Giving artisans a dedicated voice</h3>
+                <p class="body-copy">
+                  The old site barely mentioned the makers behind each craft. I designed a dedicated Artisans hub alternating maker stories with linked artform deep-dives that connect each story directly to the products that artisan creates.
+                </p>
+                <div class="wf-card wf-card--detail">
+                  <img src="assets/wf-artisans-detail.jpg" alt="Wireframe for individual artform detail page showing story and 4 linked products" data-lightbox data-caption="Artform Detail Wireframe: deep-dive story paired directly with products from that artform." />
+                  <figcaption>Artform detail view: story linked directly to shoppable products</figcaption>
+                </div>
+              </div>
+              <figure class="wf-card wf-card--tall">
+                <img src="assets/wf-artisans-list.jpg" alt="Wireframe for The Unsung Heroes artisans directory page" data-lightbox data-caption="Artisans Directory Wireframe ('The Unsung Heroes'): alternating editorial maker profiles." />
+                <figcaption>Artisans directory: alternating portrait &amp; narrative rhythm</figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           05. THE REDESIGN (BEFORE / AFTER + LIVE SITE + FULL FLOW)
+           ========================================================= -->
+      <section class="cs-section cs-section--teal" id="redesign" aria-labelledby="h-redesign">
+        <div class="cs-beat">
+          <div class="section-head">
+            <div>
+              <div class="marker-stamp">
+                <span class="marker-stamp__brush">Big Reveal</span>
+                <span class="marker-stamp__pill">drag to compare</span>
+              </div>
+              <h2 id="h-redesign" class="h2">
+                <span class="seg-mut">Every screen rebuilt for</span>
+                <span class="seg-ink"><span class="m-hl">clarity, craft,</span> and conversion.</span>
+              </h2>
+            </div>
+            <p class="body-copy">
+              Compare the redesigned screens against the original storefront. Drag the lime handle on Hero and Collections, or inspect Product Page side by side.
+            </p>
+          </div>
+
+          <!-- Before / After Comparison Tabs -->
+          <div class="compare-module">
+            <div class="pill-tabs" role="tablist" aria-label="Before and after screen comparisons">
+              <button type="button" class="pill-tab is-active" role="tab" aria-selected="true" data-ba-tab="hero">Hero Section</button>
+              <button type="button" class="pill-tab" role="tab" aria-selected="false" data-ba-tab="collections">Collections</button>
+              <button type="button" class="pill-tab" role="tab" aria-selected="false" data-ba-tab="product">Product Page</button>
+            </div>
+
+            <!-- BA 1: Hero Section (Interactive Slider) -->
+            <div class="ba-panel is-active" data-ba-panel="hero">
+              <div class="ba-slider" data-compare-slider>
+                <div class="ba-slider__stage">
+                  <img src="assets/new-hero.jpg" alt="Redesigned Handmade Tales hero section" class="ba-img ba-img--after" />
+                  <div class="ba-slider__before" data-before-layer>
+                    <img src="assets/old-hero.jpg" alt="Original Handmade Tales hero section" class="ba-img ba-img--before" />
+                  </div>
+                  <span class="ba-label ba-label--before">Before</span>
+                  <span class="ba-label ba-label--after">After</span>
+                  <div class="ba-divider" data-divider aria-hidden="true">
+                    <span class="ba-handle">
+                      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                        <path d="M6 5L2.5 9L6 13M12 5L15.5 9L12 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </span>
+                  </div>
+                  <input type="range" min="0" max="100" value="46" class="ba-range" aria-label="Drag to compare old and new Hero Section" data-range />
+                </div>
+              </div>
+
+              <div class="fixes-grid">
+                <div class="fix-card"><strong>Defined brand objective</strong><span>"We discover artforms and reimagine it for modern homes" sits front and center.</span></div>
+                <div class="fix-card"><strong>Engaging primary CTA</strong><span>High-contrast olive pill button ("Explore our Collection") satisfies Fitts's Law.</span></div>
+                <div class="fix-card"><strong>Improved contrast ratio</strong><span>Dark olive top bar with crisp light navigation eliminates readability strain.</span></div>
+                <div class="fix-card"><strong>Curated craft diversity</strong><span>Three-image collage pairs pottery, Kondapalli, and Dokra craft immediately.</span></div>
+              </div>
+            </div>
+
+            <!-- BA 2: Collections (Interactive Slider) -->
+            <div class="ba-panel" data-ba-panel="collections" hidden>
+              <div class="ba-slider" data-compare-slider>
+                <div class="ba-slider__stage">
+                  <img src="assets/new-collections.jpg" alt="Redesigned Our Collections page with clean masonry cards" class="ba-img ba-img--after" />
+                  <div class="ba-slider__before" data-before-layer>
+                    <img src="assets/old-collections.jpg" alt="Original collections page with heavy black buttons" class="ba-img ba-img--before" />
+                  </div>
+                  <span class="ba-label ba-label--before">Before</span>
+                  <span class="ba-label ba-label--after">After</span>
+                  <div class="ba-divider" data-divider aria-hidden="true">
+                    <span class="ba-handle">
+                      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                        <path d="M6 5L2.5 9L6 13M12 5L15.5 9L12 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </span>
+                  </div>
+                  <input type="range" min="0" max="100" value="46" class="ba-range" aria-label="Drag to compare old and new Collections page" data-range />
+                </div>
+              </div>
+
+              <div class="fixes-grid fixes-grid--3">
+                <div class="fix-card"><strong>Consistent alignment</strong><span>Unified rounded image tiles eliminate jagged card heights and jumping buttons.</span></div>
+                <div class="fix-card"><strong>Minimal &amp; clutter-free</strong><span>Removed bulky black buttons so the entire craft tile acts as a clean, inviting entry point.</span></div>
+                <div class="fix-card"><strong>Refined craft presentation</strong><span>Editorial serif titles and product counts let photography breathe.</span></div>
+              </div>
+            </div>
+
+            <!-- BA 3: Product Page (Side-by-Side) -->
+            <div class="ba-panel" data-ba-panel="product" hidden>
+              <div class="sbs-grid">
+                <figure class="sbs-card">
+                  <div class="sbs-card__bar"><span class="status-pill">Before</span><span>Original Product Page</span></div>
+                  <div class="sbs-card__body">
+                    <img src="assets/old-product-top.jpg" alt="Original Handmade Tales product page" data-lightbox data-caption="Original Product Page: competing CTAs, unrefined framing, and excessive whitespace." />
+                  </div>
+                </figure>
+                <figure class="sbs-card sbs-card--new">
+                  <div class="sbs-card__bar"><span class="status-pill status-pill--accent">After</span><span>Redesigned Product Page</span></div>
+                  <div class="sbs-card__body">
+                    <img src="assets/new-product.jpg" alt="Redesigned Handmade Tales product page for Cherial Masks" data-lightbox data-caption="Redesigned Product Page: clear hierarchy, color swatches, collapsible History drawer, and structured recommendations." />
+                  </div>
+                </figure>
+              </div>
+
+              <div class="fixes-grid">
+                <div class="fix-card"><strong>Clearer typography &amp; hierarchy</strong><span>Title, swatches, quantity, price, and low-stock urgency scan in one clean vertical rhythm.</span></div>
+                <div class="fix-card"><strong>Collapsible story sections</strong><span>An expandable "History" accordion keeps the layout clutter-free while preserving craft lore.</span></div>
+                <div class="fix-card"><strong>Enhanced visual gallery</strong><span>Large hero photo with clean horizontal thumbnail strip showcases craft detail.</span></div>
+                <div class="fix-card"><strong>Structured recommendations</strong><span>Tabbed "Related products / Recently viewed" grid replaces misaligned bottom cards.</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full Redesigned Homepage Flow in Scrollable Browser Chrome -->
+        <div class="cs-beat cs-beat--compact">
+          <!-- Top Visual Priority: Live Website Callout -->
+          <div class="live-site-banner">
+            <div class="live-site-banner__copy">
+              <span class="live-badge"><span class="live-dot" aria-hidden="true"></span>Live Storefront</span>
+              <h3 class="live-site-banner__title">Experience the live Handmade Tales website</h3>
+              <p class="live-site-banner__note">
+                Explore the deployed Shopify storefront directly. The founders are actively adding new inventory, so a few sections continue to evolve.
+              </p>
+            </div>
+            <a
+              href="https://shophandmadetales.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="live-site-btn"
+            >
+              <span>Visit Live Website</span>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M4.5 11.5L11.5 4.5M11.5 4.5H5.5M11.5 4.5V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+          </div>
+
+          <div class="flow-split">
+            <div class="flow-info">
+              <p class="eyebrow">Full Homepage Walkthrough</p>
+              <h3 class="h3">Scroll the complete redesigned storefront</h3>
+              <p class="body-copy">
+                Instead of splitting the homepage into static slides, <span class="m-hl m-hl--yellow">scroll directly inside the browser frame</span> to feel how conversion and storytelling alternate from top to bottom.
+              </p>
+
+              <ul class="flow-checklist">
+                <li>Stronger story-driven narrative flow</li>
+                <li>Balanced focus on conversion and artisans</li>
+                <li>More natural, intuitive browsing cadence</li>
+                <li>Elevated, cohesive craft imagery</li>
+                <li>Clear hierarchical headings &amp; readable CTAs</li>
+              </ul>
+
+              <div class="sticky-note sticky-note--sage">
+                <strong>Try clicking any screen</strong>
+                Every mockup in this case study opens in a full-screen lightbox so you can zoom into the details.
+              </div>
+            </div>
+
+            <div class="browser-frame browser-frame--scroll">
+              <div class="browser-bar">
+                <span class="b-dot"></span><span class="b-dot"></span><span class="b-dot"></span>
+                <span class="browser-url">shophandmadetales.com · Scrollable Homepage Preview</span>
+                <span class="scroll-hint">Scroll ↓</span>
+              </div>
+              <div class="browser-scroll-viewport" tabindex="0" aria-label="Scrollable preview of the redesigned Handmade Tales homepage">
+                <img src="assets/new-home-top.jpg" alt="Redesigned homepage hero and Our Favorites section" data-lightbox data-caption="New Homepage (1/7): Hero section followed immediately by 'Our favorites' for early product discovery." />
+                <img src="assets/new-home-about.jpg" alt="Redesigned homepage artisan mission statement over craft background" data-lightbox data-caption="New Homepage (2/7): Direct-to-artisan statement anchoring the brand's purpose." />
+                <img src="assets/new-home-shop.jpg" alt="Every piece, every story, builds your Home banner with angled craft collage" data-lightbox data-caption="New Homepage (3/7): 'Every piece, every story, builds your Home!' olive feature band." />
+                <img src="assets/new-home-mission.jpg" alt="Our mission statement over close-up potter hands" data-lightbox data-caption="New Homepage (4/7): Full-bleed mission banner grounding the brand in craft heritage." />
+                <img src="assets/new-home-heritage.jpg" alt="Artisans' Heritage story section with woman weaving red fibers" data-lightbox data-caption="New Homepage (5/7): Artisans' Heritage spotlight with editorial Read More CTA." />
+                <img src="assets/new-home-love.jpg" alt="Handcrafted with love section featuring hand-painted folk art" data-lightbox data-caption="New Homepage (6/7): Handcrafted with love alternating editorial block." />
+                <img src="assets/new-home-blog.jpg" alt="Our Blog section featuring Dokra Art Form and Rustic Chicken Soup stories" data-lightbox data-caption="New Homepage (7/7): Journal &amp; Blog cards deepening cultural context." />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           06. REFLECTION
+           ========================================================= -->
+      <section class="cs-section cs-section--last" id="reflection" aria-labelledby="h-reflection">
+        <div class="cs-beat">
+          <div class="section-head">
+            <div>
+              <div class="marker-stamp marker-stamp--yellow">
+                <span class="marker-stamp__brush">Key Takeaways</span>
+                <span class="marker-stamp__pill">5 months in</span>
+                <svg class="marker-doodle marker-doodle--heart" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 20.5C12 20.5 4 15.2 4 9.2C4 6.5 6.1 4.5 8.6 4.5C10.2 4.5 11.4 5.4 12 6.6C12.6 5.4 13.8 4.5 15.4 4.5C17.9 4.5 20 6.5 20 9.2C20 15.2 12 20.5 12 20.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <h2 id="h-reflection" class="h2">
+                <span class="seg-mut">Good design is rooted in</span>
+                <span class="seg-ink"><span class="m-hl">empathy,</span> for both creators and customers.</span>
+              </h2>
+            </div>
+          </div>
+
+          <div class="reflection-grid">
+            <ol class="takeaway-list">
+              <li>
+                <span class="takeaway-num">01</span>
+                <div>
+                  <h3>Storytelling and conversion aren't opposites</h3>
+                  <p>Introducing "Our favorites" right below the hero let shoppers browse immediately, while alternating artisan stories gave every piece emotional context that justifies handmade value.</p>
+                </div>
+              </li>
+              <li>
+                <span class="takeaway-num">02</span>
+                <div>
+                  <h3>Platform constraints sharpen design decisions</h3>
+                  <p>Designing for Shopify forced every layout to be modular, clean, and maintainable by non-technical founders, eliminating fragile one-off patterns.</p>
+                </div>
+              </li>
+              <li>
+                <span class="takeaway-num">03</span>
+                <div>
+                  <h3>Restraint lets craft speak loudest</h3>
+                  <p>Choosing low-saturation olive (#484820) and warm stone (#EBEBE6) stepped the UI back so terracotta, Cherial masks, and handwoven textiles naturally owned the screen.</p>
+                </div>
+              </li>
+            </ol>
+
+            <aside class="next-card">
+              <p class="eyebrow next-card__eyebrow">What I'd explore next</p>
+              <h3>Measuring impact once full inventory goes live</h3>
+              <ul>
+                <li>Track hero CTA click-through and collection-to-PDP progression after launch.</li>
+                <li>Add short vertical artisan studio clips inside the "History" accordion on product pages.</li>
+                <li>Run usability tests on mobile checkout and filter discovery as the catalog grows.</li>
+              </ul>
+            </aside>
+          </div>
+
+          <footer class="cs-footer">
+            <div class="cs-footer__left">
+              <strong>Handmade Tales</strong>
+              <span>Brand Identity &amp; Shopify Redesign · 5-Month Internship</span>
+            </div>
+            <div class="cs-footer__actions">
+              <a href="#top" class="footer-btn">Back to top ↑</a>
+              <a href="../../" class="footer-btn footer-btn--primary">← Back to Portfolio</a>
+            </div>
+          </footer>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Fullscreen Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer" hidden>
+    <button type="button" class="lb-close" id="lb-close" aria-label="Close image viewer">×</button>
+    <button type="button" class="lb-nav lb-nav--prev" id="lb-prev" aria-label="Previous image">←</button>
+    <figure class="lb-figure">
+      <img src="" alt="" id="lb-img" />
+      <figcaption class="lb-meta">
+        <span id="lb-caption"></span>
+        <span id="lb-counter" class="lb-counter"></span>
+      </figcaption>
+    </figure>
+    <button type="button" class="lb-nav lb-nav--next" id="lb-next" aria-label="Next image">→</button>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

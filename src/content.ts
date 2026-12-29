@@ -666,7 +666,7 @@ export const CONTENT: PortfolioContent = {
         "Designed and launched the company's Shopify website from concept to live: information architecture, wireframes, prototypes, responsive UI and custom sections.",
         'Revamped the brand identity, aligning it with business goals and customer needs.',
       ],
-      caseStudyUrl: 'https://skandhaguhan.framer.website/handmade-tales',
+      caseStudyUrl: '/case-studies/handmade-tales/index.html',
     },
     {
       id: 'quest-mastered',
@@ -742,7 +742,7 @@ export const CONTENT: PortfolioContent = {
           alt: 'Handmade Tales case study overview slide',
         },
       ],
-      caseStudyUrl: 'https://skandhaguhan.framer.website/handmade-tales',
+      caseStudyUrl: '/case-studies/handmade-tales/index.html',
       exhibitTheme: 'craft',
       keyImage: 'src/assets/projects/handmade-tales/cover.png',
     },

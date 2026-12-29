@@ -102,12 +102,14 @@ export class AssetLoader {
     return region;
   }
 
-  /** Draw a sprite by key snapped to integer pixel coordinates. */
+  /** Draw a sprite by key snapped to integer pixel coordinates (optionally scaled nearest-neighbour). */
   public draw(
     ctx: CanvasRenderingContext2D,
     key: string,
     dx: number,
     dy: number,
+    dw?: number,
+    dh?: number,
   ): void {
     const sprite = this.get(key);
     ctx.drawImage(
@@ -118,8 +120,8 @@ export class AssetLoader {
       sprite.sh,
       Math.round(dx),
       Math.round(dy),
-      sprite.sw,
-      sprite.sh,
+      dw !== undefined ? Math.round(dw) : sprite.sw,
+      dh !== undefined ? Math.round(dh) : sprite.sh,
     );
   }
 
@@ -160,6 +162,8 @@ export class AssetLoader {
     dx: number,
     dy: number,
     color: string,
+    dw?: number,
+    dh?: number,
   ): void {
     const cacheKey = `${key}|${color}`;
     let canvas = this.outlineCache.get(cacheKey);
@@ -208,7 +212,17 @@ export class AssetLoader {
       }
       this.outlineCache.set(cacheKey, canvas);
     }
-    ctx.drawImage(canvas, Math.round(dx) - 1, Math.round(dy) - 1);
+    if (dw !== undefined && dh !== undefined) {
+      ctx.drawImage(
+        canvas,
+        Math.round(dx) - 1,
+        Math.round(dy) - 1,
+        Math.round(dw) + 2,
+        Math.round(dh) + 2,
+      );
+    } else {
+      ctx.drawImage(canvas, Math.round(dx) - 1, Math.round(dy) - 1);
+    }
   }
 
   /** Render a sprite key to a cached data URL for crisp HTML shop previews. */

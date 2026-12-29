@@ -13,7 +13,8 @@ Open `http://localhost:5173/` in your browser.
 
 ### Scripts
 - `npm run dev` — Start the local Vite dev server with hot reload
-- `npm run build` — Run TypeScript typechecking (`tsc --noEmit`) and build the production bundle into `dist/`
+- `npm run thumbs` — Copy each project's full-resolution `keyImage` into `src/assets/works/<id>-thumb.png` for crisp My Work exhibits
+- `npm run build` — Run `npm run thumbs`, validate contact/greeting content, typecheck (`tsc --noEmit`), and build `dist/`
 - `npm run preview` — Serve the built `dist/` bundle locally to verify production behavior
 - `npm run generate:sprites` — Regenerate all deterministic PNG sprite sheets into `src/assets/sprites/`
 
@@ -27,13 +28,16 @@ All portfolio copy, skills, case studies, AI workflow stages, and contact links 
 - **AI workflow stages:** Edit entries in `CONTENT.aiWorkflow[]` (search for `TODO` comments to replace any remaining placeholder text with your own wording).
 - **Contact links:** Update the `contact` section items in `CONTENT.about.sections[]`.
 
-## How to Add a New Project
+## How to Add a New Project & Exhibit Thumbnail
 
 Adding a project is a **one-object change** in `src/content.ts`:
 
-1. Place your project screenshots inside `src/assets/projects/<project-slug>/` and import them at the top of `src/content.ts`.
-2. Append a new `ProjectContent` object to `CONTENT.projects[]` (`id`, `title`, `role`, `timeline`, `problem`, `outcome`, `caseStudyUrl`, `keyImages`).
-3. Both the **My Work** gallery room (which auto-adjusts layout for 2–8 frames) and the **Classic Portfolio** grid will automatically display the new project.
+1. Place your project screenshots inside `src/assets/projects/<id>/` (for example `src/assets/projects/my-project/cover.png`) and import them at the top of `src/content.ts`.
+2. Append one `ProjectContent` object to `CONTENT.projects[]` (`id`, `title`, `role`, `timeline`, `shortSummary`, `problem`, `outcome`, `caseStudyUrl`, `keyImages`) plus the two optional exhibit fields:
+   - `exhibitTheme`: `'travel' | 'craft' | 'learning' | 'generic'` (defaults to `'generic'`) — picks the themed side props beside the exhibit.
+   - `keyImage`: `'src/assets/projects/<id>/cover.png'` — source PNG for the wall exhibit thumbnail.
+3. Run `npm run thumbs` (also executed automatically before `npm run build`). This copies your original full-resolution `keyImage` untouched to `src/assets/works/<id>-thumb.png` so the wall exhibit displays crisp, unpixelated artwork.
+4. The **My Work** gallery auto-loads all `src/assets/works/*-thumb.png` files (falling back to a themed pixel placeholder if `keyImage` is omitted) and auto-adapts the room layout for **2–8 projects** (1 row for up to 3, 2 rows with a partition wall for 4–8). The **Classic Portfolio** grid updates automatically too.
 
 ## How to Add a New House
 

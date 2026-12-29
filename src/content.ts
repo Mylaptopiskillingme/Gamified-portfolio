@@ -196,6 +196,8 @@ export interface ProjectImage {
   readonly alt: string;
 }
 
+export type ExhibitTheme = 'travel' | 'craft' | 'learning' | 'generic';
+
 export interface ProjectContent {
   readonly id: string;
   readonly title: string;
@@ -206,6 +208,8 @@ export interface ProjectContent {
   readonly outcome: string;
   readonly keyImages: readonly ProjectImage[];
   readonly caseStudyUrl: string;
+  readonly exhibitTheme?: ExhibitTheme;
+  readonly keyImage?: string;
 }
 
 export type AiStepActor = 'me' | 'ai' | 'both';
@@ -305,12 +309,12 @@ export const CONTENT: PortfolioContent = {
       lines: [
         'Welcome to About Me! This is where you get to know the person behind the pixels.',
         "Walk up to anything with a 'Press E' bubble to open a piece of my story: skills, experience and more.",
+        'For the best flow, start at Autobiography on the left, work your way through Skills and Work Experience, and finish at the Chest.',
       ],
     },
     work: {
       lines: [
-        'Welcome to My Work! Every frame on these walls is a case study.',
-        'Walk up to one and press E for a quick preview. Each one links to the full story.',
+        'Welcome to My Work! Every piece on display is a case study. Stand in front of one and press E for a quick preview.',
       ],
     },
     ai: {
@@ -710,6 +714,8 @@ export const CONTENT: PortfolioContent = {
         },
       ],
       caseStudyUrl: 'https://skandhaguhan.framer.website/travilgo',
+      exhibitTheme: 'travel',
+      keyImage: 'src/assets/projects/traveligo/cover.png',
     },
     {
       id: 'handmade-tales',
@@ -737,6 +743,8 @@ export const CONTENT: PortfolioContent = {
         },
       ],
       caseStudyUrl: 'https://skandhaguhan.framer.website/handmade-tales',
+      exhibitTheme: 'craft',
+      keyImage: 'src/assets/projects/handmade-tales/cover.png',
     },
   ],
 

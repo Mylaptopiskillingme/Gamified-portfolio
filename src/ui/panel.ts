@@ -2762,11 +2762,32 @@ export class PanelManager {
       body.append(carousel);
     }
 
-    // Problem & Outcome sections
-    body.append(
-      this.createCopyBlock('Problem', project.problem),
-      this.createCopyBlock('Outcome', project.outcome),
-    );
+    // Overview, Challenge & What I Did (or Outcome fallback)
+    if (project.shortSummary) {
+      body.append(this.createCopyBlock('Overview', project.shortSummary));
+    }
+    body.append(this.createCopyBlock('The Challenge', project.problem));
+
+    if (project.highlights && project.highlights.length > 0) {
+      const block = document.createElement('div');
+      block.className = 'panel-block';
+      const h3 = document.createElement('h3');
+      h3.className = 'panel-section-heading';
+      h3.textContent = 'What I Did';
+      const list = document.createElement('ul');
+      list.className = 'project-highlights-list';
+      for (const item of project.highlights) {
+        const li = document.createElement('li');
+        const lead = document.createElement('strong');
+        lead.textContent = `${item.label}: `;
+        li.append(lead, document.createTextNode(item.detail));
+        list.append(li);
+      }
+      block.append(h3, list);
+      body.append(block);
+    } else {
+      body.append(this.createCopyBlock('Outcome', project.outcome));
+    }
 
     // Footer actions
     const actions = document.createElement('div');
@@ -2779,6 +2800,19 @@ export class PanelManager {
         ? '← / → switch images · Esc closes'
         : 'Press Esc to return to gallery';
 
+    const btnGroup = document.createElement('div');
+    btnGroup.className = 'panel-action-group';
+
+    if (project.liveUrl) {
+      const liveLink = document.createElement('a');
+      liveLink.className = 'btn-secondary';
+      liveLink.href = project.liveUrl;
+      liveLink.target = '_blank';
+      liveLink.rel = 'noopener noreferrer';
+      liveLink.textContent = 'Live site ↗';
+      btnGroup.append(liveLink);
+    }
+
     const pipBtn = document.createElement('button');
     pipBtn.type = 'button';
     pipBtn.className = 'btn-primary';
@@ -2787,8 +2821,9 @@ export class PanelManager {
       this.close();
       openCaseStudyPip(project);
     });
+    btnGroup.append(pipBtn);
 
-    actions.append(hint, pipBtn);
+    actions.append(hint, btnGroup);
     root.append(body, actions);
 
     const onKey = (event: KeyboardEvent): void => {

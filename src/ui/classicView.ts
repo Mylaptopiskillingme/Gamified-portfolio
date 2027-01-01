@@ -132,6 +132,9 @@ export function renderClassicPortfolio(
     const outcome = document.createElement('p');
     outcome.innerHTML = `<strong>Outcome:</strong> ${escapeHtml(project.outcome)}`;
 
+    const cardActions = document.createElement('div');
+    cardActions.className = 'classic-project-actions';
+
     const pipBtn = document.createElement('button');
     pipBtn.type = 'button';
     pipBtn.className = 'btn-primary';
@@ -139,8 +142,19 @@ export function renderClassicPortfolio(
     pipBtn.addEventListener('click', () => {
       openCaseStudyPip(project);
     });
+    cardActions.append(pipBtn);
 
-    cardBody.append(title, meta, summary, problem, outcome, pipBtn);
+    if (project.liveUrl) {
+      const liveLink = document.createElement('a');
+      liveLink.className = 'btn-secondary';
+      liveLink.href = project.liveUrl;
+      liveLink.target = '_blank';
+      liveLink.rel = 'noopener noreferrer';
+      liveLink.textContent = 'Live site ↗';
+      cardActions.append(liveLink);
+    }
+
+    cardBody.append(title, meta, summary, problem, outcome, cardActions);
     card.append(cardBody);
     projectGrid.append(card);
   }

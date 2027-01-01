@@ -198,6 +198,11 @@ export interface ProjectImage {
 
 export type ExhibitTheme = 'travel' | 'craft' | 'learning' | 'generic';
 
+export interface ProjectHighlight {
+  readonly label: string;
+  readonly detail: string;
+}
+
 export interface ProjectContent {
   readonly id: string;
   readonly title: string;
@@ -206,6 +211,8 @@ export interface ProjectContent {
   readonly shortSummary: string;
   readonly problem: string;
   readonly outcome: string;
+  readonly highlights?: readonly ProjectHighlight[];
+  readonly liveUrl?: string;
   readonly keyImages: readonly ProjectImage[];
   readonly caseStudyUrl: string;
   readonly exhibitTheme?: ExhibitTheme;
@@ -693,12 +700,28 @@ export const CONTENT: PortfolioContent = {
       role: 'Ui/Ux Designer',
       timeline: '1.5 Months · Passion Project',
       shortSummary:
-        'Adventure has no age limit. It all began during a family emergency when my grandparents needed to travel to the city immediately. Witnessing this firsthand made me question why something as essential as travel remains so complicated and overwhelming for senior citizens and those who are less familiar with technology.',
+        'A simplified travel booking app designed for senior citizens and digitally inexperienced users, inspired by a family emergency when my grandparents struggled to book an urgent trip on their own.',
       problem:
-        'Senior citizens and digitally inexperienced users often struggle to book travel independently because existing platforms are complex and confusing, increasing dependency on family members during travel.',
-      // Note: Case study ends with "The Gyan" (reflection/learnings) rather than post-launch metrics
+        'Existing travel platforms overwhelm senior citizens and less tech savvy users with dense layouts and complex flows, forcing them to rely on family members for essential trips.',
       outcome:
-        'Designed a focused 3-mode (Train, Hotel, Flight), 3-step (Filling, Choosing, Paying) experience with natural-language AI Assist, tactile cassette-inspired controls, and a prominent Help button. Key reflection: "Designing for someone is not the same as designing like someone". TODO: Add quantitative outcome metrics if desired.',
+        'Delivered an accessible 3 mode, 3 step travel booking concept with tactile controls and natural language AI Assist, rooted in the lesson that designing for someone is not the same as designing like someone.',
+      highlights: [
+        {
+          label: 'Simplified the booking flow',
+          detail:
+            'Narrowed the experience to 3 core modes (Train, Hotel, Flight) and 3 clear steps (Filling, Choosing, Paying) to reduce cognitive load.',
+        },
+        {
+          label: 'Designed for familiarity and trust',
+          detail:
+            'Introduced tactile cassette inspired controls, clear hierarchy, and a prominent Help button so users can navigate independently.',
+        },
+        {
+          label: 'Added natural language AI Assist',
+          detail:
+            'Enabled users to describe their trip in plain language instead of struggling with crowded filters and complex forms.',
+        },
+      ],
       keyImages: [
         {
           src: traveligoCover,
@@ -722,12 +745,30 @@ export const CONTENT: PortfolioContent = {
       title: 'Handmade Tales',
       role: 'Digital product designer (In-house designer)',
       timeline: 'Aug 2025 - Jan 2026',
-      // TODO: The /handmade-tales Framer page is a 29-slide image deck with no HTML body text
       shortSummary:
-        'TODO: Add short summary for Handmade Tales (the Framer case study is a 29-slide image deck without HTML text).',
-      problem: 'TODO: Add problem statement for Handmade Tales.',
+        'A 5 month brand and Shopify storefront redesign for Handmade Tales, an artisan ecommerce marketplace connecting modern homes with traditional Indian craft.',
+      problem:
+        'The original storefront hurt trust and conversion. Weak contrast, uneven grids, and competing buy buttons broke the shopping flow, while craft history was buried at the bottom with no connection to the makers.',
       outcome:
-        '"Working with Skandha felt like handing our brand to someone who truly cared. He took the time to understand our story and values, and his thoughtful approach and attention to detail made the final result even better than we imagined. He delivered on time and we’d happily recommend him." — Saranya, Co-founder & Creative Director, Handmade Tales. TODO: Add project outcome details.',
+        'Shipped a cohesive, founder friendly Shopify storefront that pairs clear shopping hierarchy with dedicated artisan storytelling and collapsible craft history.',
+      highlights: [
+        {
+          label: 'Grounded the brand',
+          detail:
+            'Replaced loud, inconsistent visuals with a calm earth and stone identity so vibrant handmade pieces take center stage.',
+        },
+        {
+          label: 'Balanced story with shopping',
+          detail:
+            'Rebuilt the homepage into an alternating product and story rhythm, added "The Unsung Heroes" artisans hub, and moved craft lore into collapsible product page drawers.',
+        },
+        {
+          label: 'Shipped live on Shopify',
+          detail:
+            "Designed within Shopify's native theme system so the founders can add new inventory without breaking layouts.",
+        },
+      ],
+      liveUrl: 'https://shophandmadetales.com/',
       keyImages: [
         {
           src: handmadeTalesCover,
